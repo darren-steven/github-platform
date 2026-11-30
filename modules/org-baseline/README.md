@@ -7,7 +7,7 @@ Applies organization-wide security baselines, GitHub Actions governance policies
 | Resource | YAML Source | Tier 1 Safeguards |
 | :--- | :--- | :--- |
 | `github_organization_settings.this` | `org.yaml` → `organization`, `security_dials`; `enterprise.yaml` → `security_settings` | Hardcodes `members_can_create_public_repositories = false`. |
-| `github_actions_organization_permissions.this` | `org.yaml` → `actions_dials` | Restricts `allowed_actions` to `"selected"` or `"local_only"`. |
+| `github_actions_organization_permissions.this` | `org.yaml` → `actions_dials` | Restricts allowed Actions and can limit execution to all, none, or selected repositories by numeric GitHub repository ID. |
 | `github_actions_organization_workflow_permissions.this` | `org.yaml` → `actions_dials` | Hardcodes `default_workflow_permissions = "read"` and `can_approve_pull_request_reviews = false`. |
 | `github_actions_runner_group.this` | `org.yaml` → `runner_groups[*]` | Hardcodes `allows_public_repositories = false`. |
 

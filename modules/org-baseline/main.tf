@@ -34,7 +34,7 @@ resource "github_organization_settings" "this" {
 # -----------------------------------------------------------------------------
 resource "github_actions_organization_permissions" "this" {
   allowed_actions      = var.org.actions_dials.allowed_actions
-  enabled_repositories = "all"
+  enabled_repositories = var.org.actions_dials.enabled_repositories
   sha_pinning_required = var.org.actions_dials.sha_pinning_required
 
   dynamic "allowed_actions_config" {
@@ -42,6 +42,13 @@ resource "github_actions_organization_permissions" "this" {
     content {
       github_owned_allowed = var.org.actions_dials.allow_github_owned_actions
       verified_allowed     = var.org.actions_dials.allow_verified_creator_actions
+    }
+  }
+
+  dynamic "enabled_repositories_config" {
+    for_each = var.org.actions_dials.enabled_repositories == "selected" ? [1] : []
+    content {
+      repository_ids = var.org.actions_dials.enabled_repository_ids
     }
   }
 }

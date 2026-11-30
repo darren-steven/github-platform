@@ -16,6 +16,8 @@ security_dials:
   secret_scanning_push_protection_enabled_for_new_repositories: true
 actions_dials:
   allowed_actions: selected
+  enabled_repositories: all
+  enabled_repository_ids: []
   allow_github_owned_actions: true
   allow_verified_creator_actions: true
   default_workflow_permissions: read

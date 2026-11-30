@@ -469,6 +469,8 @@ def generate_candidates(inventory, include_archived=False):
         },
         "actions_dials": {
             "allowed_actions": "selected",
+            "enabled_repositories": "all",
+            "enabled_repository_ids": [],
             "allow_github_owned_actions": True,
             "allow_verified_creator_actions": True,
             "default_workflow_permissions": "read",

@@ -105,6 +105,38 @@ def validate_against_schema(data, schema, path_prefix):
             errors.append(f"{path_prefix}: value '{data}' does not match required pattern '{schema['pattern']}'")
 
 
+def validate_actions_repository_selection(actions_dials, file_label):
+    """Validate the mode and configured repository IDs for organization Actions."""
+    messages = []
+    if not isinstance(actions_dials, dict):
+        return messages
+
+    mode = actions_dials.get("enabled_repositories")
+    repository_ids = actions_dials.get("enabled_repository_ids")
+    if not isinstance(repository_ids, list):
+        return messages
+
+    if mode == "selected" and not repository_ids:
+        messages.append(
+            f"[ORG-ACTIONS-001] {file_label}: actions_dials.enabled_repository_ids must list at least one repository when enabled_repositories is 'selected'."
+        )
+    elif mode in ("all", "none") and repository_ids:
+        messages.append(
+            f"[ORG-ACTIONS-002] {file_label}: actions_dials.enabled_repository_ids must be empty unless enabled_repositories is 'selected'."
+        )
+
+    valid_integer_ids = all(
+        isinstance(repository_id, int) and not isinstance(repository_id, bool)
+        for repository_id in repository_ids
+    )
+    if valid_integer_ids:
+        if len(repository_ids) != len(set(repository_ids)):
+            messages.append(
+                f"[ORG-ACTIONS-003] {file_label}: actions_dials.enabled_repository_ids must not contain duplicate IDs."
+            )
+    return messages
+
+
 def validate_environments(envs, team_slugs, file_label, scope_label):
     for env in envs or []:
         if not isinstance(env, dict):
@@ -253,6 +285,12 @@ def main():
                 errors.append(
                     f"[ORG-BASELINE-003] {org_yaml_path}: repository_defaults.allowed_merge_types must enable at least one merge strategy."
                 )
+            errors.extend(
+                validate_actions_repository_selection(
+                    org_data.get("actions_dials"),
+                    org_yaml_path,
+                )
+            )
             for rg in org_data.get("runner_groups", []):
                 if rg.get("visibility") == "all":
                     warnings.append(

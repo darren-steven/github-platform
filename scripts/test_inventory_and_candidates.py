@@ -349,6 +349,7 @@ def main():
         return 1
 
     test_exporter_handles_400_on_external_groups()
+    test_actions_repository_selection_validation()
     test_jira_autolink_config_validation()
     test_jira_autolink_import_blocks()
     test_case_collision_and_progress_logging()
@@ -469,6 +470,35 @@ def test_jira_autolink_config_validation():
     val.validate_against_schema(domain_doc, domain_schema, "jira_invalid_key")
     assert val.errors, "Expected a lowercase Jira project key to fail schema validation"
     val.errors.clear()
+
+
+def test_actions_repository_selection_validation():
+    selected_without_ids = {
+        "enabled_repositories": "selected",
+        "enabled_repository_ids": [],
+    }
+    messages = val.validate_actions_repository_selection(selected_without_ids, "actions")
+    assert any("[ORG-ACTIONS-001]" in message for message in messages)
+
+    selected_with_ids = {
+        "enabled_repositories": "selected",
+        "enabled_repository_ids": [123],
+    }
+    assert not val.validate_actions_repository_selection(selected_with_ids, "actions")
+
+    ids_without_selected_mode = {
+        "enabled_repositories": "all",
+        "enabled_repository_ids": [123],
+    }
+    messages = val.validate_actions_repository_selection(ids_without_selected_mode, "actions")
+    assert any("[ORG-ACTIONS-002]" in message for message in messages)
+
+    duplicate_ids = {
+        "enabled_repositories": "selected",
+        "enabled_repository_ids": [123, 123],
+    }
+    messages = val.validate_actions_repository_selection(duplicate_ids, "actions")
+    assert any("[ORG-ACTIONS-003]" in message for message in messages)
 
 
 def test_case_collision_and_progress_logging():

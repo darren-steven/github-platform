@@ -120,3 +120,18 @@ deny contains msg if {
 	count(input.codespaces_dials.allowed_teams) == 0
 	msg := "[ORG-FINOPS-002] codespaces_dials.access_policy is 'selected_members', so codespaces_dials.allowed_teams must list at least one team slug."
 }
+
+# Guardrail 8: Selected Actions repositories must be explicitly listed, and IDs are valid only in selected mode
+deny contains msg if {
+	input.organization
+	input.actions_dials.enabled_repositories == "selected"
+	count(input.actions_dials.enabled_repository_ids) == 0
+	msg := "[ORG-ACTIONS-001] actions_dials.enabled_repository_ids must list at least one repository when enabled_repositories is 'selected'."
+}
+
+deny contains msg if {
+	input.organization
+	input.actions_dials.enabled_repositories != "selected"
+	count(input.actions_dials.enabled_repository_ids) > 0
+	msg := "[ORG-ACTIONS-002] actions_dials.enabled_repository_ids must be empty unless enabled_repositories is 'selected'."
+}

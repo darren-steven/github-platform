@@ -45,6 +45,8 @@ variable "org" {
     })
     actions_dials = object({
       allowed_actions                  = string
+      enabled_repositories             = string
+      enabled_repository_ids           = list(number)
       allow_github_owned_actions       = bool
       allow_verified_creator_actions   = bool
       default_workflow_permissions     = string
@@ -58,6 +60,22 @@ variable "org" {
       allow_public_repositories = bool
     }))
   })
+
+  validation {
+    condition = contains(["all", "none", "selected"], var.org.actions_dials.enabled_repositories) && (
+      (var.org.actions_dials.enabled_repositories == "selected" && length(var.org.actions_dials.enabled_repository_ids) > 0) ||
+      (var.org.actions_dials.enabled_repositories != "selected" && length(var.org.actions_dials.enabled_repository_ids) == 0)
+    )
+    error_message = "actions_dials.enabled_repository_ids must contain at least one ID when enabled_repositories is 'selected' and must be empty otherwise."
+  }
+
+  validation {
+    condition = alltrue([
+      for repository_id in var.org.actions_dials.enabled_repository_ids :
+      repository_id > 0 && floor(repository_id) == repository_id
+    ]) && length(var.org.actions_dials.enabled_repository_ids) == length(toset(var.org.actions_dials.enabled_repository_ids))
+    error_message = "actions_dials.enabled_repository_ids must contain unique positive integer GitHub repository IDs."
+  }
 
   validation {
     condition     = var.org.actions_dials.default_workflow_permissions == "read"

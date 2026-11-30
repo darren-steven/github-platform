@@ -105,35 +105,37 @@ def validate_against_schema(data, schema, path_prefix):
             errors.append(f"{path_prefix}: value '{data}' does not match required pattern '{schema['pattern']}'")
 
 
-def validate_actions_repository_selection(actions_dials, file_label):
-    """Validate the mode and configured repository IDs for organization Actions."""
+def validate_actions_repository_selection(actions_dials, file_label, managed_repositories=None):
+    """Validate the mode and managed repository names for organization Actions."""
     messages = []
     if not isinstance(actions_dials, dict):
         return messages
 
     mode = actions_dials.get("enabled_repositories")
-    repository_ids = actions_dials.get("enabled_repository_ids")
-    if not isinstance(repository_ids, list):
+    repository_names = actions_dials.get("enabled_repository_names")
+    if not isinstance(repository_names, list):
         return messages
 
-    if mode == "selected" and not repository_ids:
+    if mode == "selected" and not repository_names:
         messages.append(
-            f"[ORG-ACTIONS-001] {file_label}: actions_dials.enabled_repository_ids must list at least one repository when enabled_repositories is 'selected'."
+            f"[ORG-ACTIONS-001] {file_label}: actions_dials.enabled_repository_names must list at least one repository when enabled_repositories is 'selected'."
         )
-    elif mode in ("all", "none") and repository_ids:
+    elif mode in ("all", "none") and repository_names:
         messages.append(
-            f"[ORG-ACTIONS-002] {file_label}: actions_dials.enabled_repository_ids must be empty unless enabled_repositories is 'selected'."
+            f"[ORG-ACTIONS-002] {file_label}: actions_dials.enabled_repository_names must be empty unless enabled_repositories is 'selected'."
         )
 
-    valid_integer_ids = all(
-        isinstance(repository_id, int) and not isinstance(repository_id, bool)
-        for repository_id in repository_ids
-    )
-    if valid_integer_ids:
-        if len(repository_ids) != len(set(repository_ids)):
+    if all(isinstance(name, str) for name in repository_names):
+        if len(repository_names) != len(set(repository_names)):
             messages.append(
-                f"[ORG-ACTIONS-003] {file_label}: actions_dials.enabled_repository_ids must not contain duplicate IDs."
+                f"[ORG-ACTIONS-003] {file_label}: actions_dials.enabled_repository_names must not contain duplicate names."
             )
+        if managed_repositories is not None:
+            for name in repository_names:
+                if name not in managed_repositories:
+                    messages.append(
+                        f"[ORG-ACTIONS-004] {file_label}: actions_dials.enabled_repository_names references '{name}', which is not managed by this organization stack."
+                    )
     return messages
 
 
@@ -285,12 +287,6 @@ def main():
                 errors.append(
                     f"[ORG-BASELINE-003] {org_yaml_path}: repository_defaults.allowed_merge_types must enable at least one merge strategy."
                 )
-            errors.extend(
-                validate_actions_repository_selection(
-                    org_data.get("actions_dials"),
-                    org_yaml_path,
-                )
-            )
             for rg in org_data.get("runner_groups", []):
                 if rg.get("visibility") == "all":
                     warnings.append(
@@ -511,6 +507,15 @@ def main():
                             errors.append(
                                 f"[REPO-POLICY-007] {df} (repo '{rname}'): environment_variables key '{vkey}' matches sensitive keyword '{kw}'. Use GitHub Encrypted Secrets / Azure Key Vault OIDC instead."
                             )
+
+        if isinstance(org_data, dict):
+            errors.extend(
+                validate_actions_repository_selection(
+                    org_data.get("actions_dials"),
+                    org_yaml_path,
+                    set(seen_repos_in_org),
+                )
+            )
 
     for warning in warnings:
         print(f"  WARN: {warning}")

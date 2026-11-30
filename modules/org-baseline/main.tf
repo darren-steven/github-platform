@@ -37,6 +37,16 @@ resource "github_actions_organization_permissions" "this" {
   enabled_repositories = var.org.actions_dials.enabled_repositories
   sha_pinning_required = var.org.actions_dials.sha_pinning_required
 
+  lifecycle {
+    precondition {
+      condition = var.org.actions_dials.enabled_repositories != "selected" || alltrue([
+        for name in var.org.actions_dials.enabled_repository_names :
+        contains(keys(var.repository_ids_by_name), name)
+      ])
+      error_message = "Every actions_dials.enabled_repository_names entry must match a repository managed by this stack."
+    }
+  }
+
   dynamic "allowed_actions_config" {
     for_each = var.org.actions_dials.allowed_actions == "selected" ? [1] : []
     content {
@@ -48,7 +58,10 @@ resource "github_actions_organization_permissions" "this" {
   dynamic "enabled_repositories_config" {
     for_each = var.org.actions_dials.enabled_repositories == "selected" ? [1] : []
     content {
-      repository_ids = var.org.actions_dials.enabled_repository_ids
+      repository_ids = [
+        for name in var.org.actions_dials.enabled_repository_names :
+        var.repository_ids_by_name[name]
+      ]
     }
   }
 }

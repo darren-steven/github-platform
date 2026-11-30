@@ -7,6 +7,11 @@ output "repository_names" {
   value       = sort(keys(github_repository.this))
 }
 
+output "repository_ids_by_name" {
+  description = "Map of managed repository names to GitHub numeric repository IDs."
+  value       = { for name, repo in github_repository.this : name => repo.repo_id }
+}
+
 output "resource_counts" {
   description = "Summary counts of managed repository resources."
   value = {

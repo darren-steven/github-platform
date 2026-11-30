@@ -16,6 +16,9 @@ Provisions and governs GitHub repositories across all domain files (`config/orgs
 The `resource_counts` output includes `jira_autolinks` for the number of enabled
 repository references.
 
+The `repository_ids_by_name` output maps each managed repository name to its
+GitHub numeric ID for use by organization-level GitHub Actions settings.
+
 ## Tier 1 Safeguards Enforced in HCL
 
 - **No Public Repositories**: Variable validation blocks `visibility == "public"`.

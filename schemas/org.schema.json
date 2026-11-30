@@ -119,7 +119,7 @@
       "required": [
         "allowed_actions",
         "enabled_repositories",
-        "enabled_repository_ids",
+        "enabled_repository_names",
         "allow_github_owned_actions",
         "allow_verified_creator_actions",
         "default_workflow_permissions",
@@ -147,15 +147,16 @@
           "default": "all",
           "description": "Dial: Which organization repositories are allowed to run GitHub Actions."
         },
-        "enabled_repository_ids": {
+        "enabled_repository_names": {
           "type": "array",
           "items": {
-            "type": "integer",
-            "minimum": 1
+            "type": "string",
+            "pattern": "^(\\.github(-private)?|[a-zA-Z0-9][a-zA-Z0-9-_.]{1,99})$",
+            "description": "Name of a repository managed by this organization stack."
           },
           "uniqueItems": true,
           "default": [],
-          "description": "GitHub repository IDs allowed to run Actions when enabled_repositories is 'selected'."
+          "description": "Names of managed repositories allowed to run Actions when enabled_repositories is 'selected'."
         },
         "allow_github_owned_actions": {
           "type": "boolean",
@@ -208,14 +209,14 @@
       },
       "then": {
         "properties": {
-          "enabled_repository_ids": {
+          "enabled_repository_names": {
             "minItems": 1
           }
         }
       },
       "else": {
         "properties": {
-          "enabled_repository_ids": {
+          "enabled_repository_names": {
             "maxItems": 0
           }
         }

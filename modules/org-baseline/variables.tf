@@ -46,7 +46,7 @@ variable "org" {
     actions_dials = object({
       allowed_actions                  = string
       enabled_repositories             = string
-      enabled_repository_ids           = list(number)
+      enabled_repository_names         = list(string)
       allow_github_owned_actions       = bool
       allow_verified_creator_actions   = bool
       default_workflow_permissions     = string
@@ -63,18 +63,23 @@ variable "org" {
 
   validation {
     condition = contains(["all", "none", "selected"], var.org.actions_dials.enabled_repositories) && (
-      (var.org.actions_dials.enabled_repositories == "selected" && length(var.org.actions_dials.enabled_repository_ids) > 0) ||
-      (var.org.actions_dials.enabled_repositories != "selected" && length(var.org.actions_dials.enabled_repository_ids) == 0)
+      (var.org.actions_dials.enabled_repositories == "selected" && length(var.org.actions_dials.enabled_repository_names) > 0) ||
+      (var.org.actions_dials.enabled_repositories != "selected" && length(var.org.actions_dials.enabled_repository_names) == 0)
     )
-    error_message = "actions_dials.enabled_repository_ids must contain at least one ID when enabled_repositories is 'selected' and must be empty otherwise."
+    error_message = "actions_dials.enabled_repository_names must contain at least one name when enabled_repositories is 'selected' and must be empty otherwise."
+  }
+
+  validation {
+    condition     = length(var.org.actions_dials.enabled_repository_names) == length(toset(var.org.actions_dials.enabled_repository_names))
+    error_message = "actions_dials.enabled_repository_names must not contain duplicate repository names."
   }
 
   validation {
     condition = alltrue([
-      for repository_id in var.org.actions_dials.enabled_repository_ids :
-      repository_id > 0 && floor(repository_id) == repository_id
-    ]) && length(var.org.actions_dials.enabled_repository_ids) == length(toset(var.org.actions_dials.enabled_repository_ids))
-    error_message = "actions_dials.enabled_repository_ids must contain unique positive integer GitHub repository IDs."
+      for name in var.org.actions_dials.enabled_repository_names :
+      can(regex("^(\\.github(-private)?|[a-zA-Z0-9][a-zA-Z0-9-_.]{1,99})$", name))
+    ])
+    error_message = "actions_dials.enabled_repository_names must contain valid GitHub repository names."
   }
 
   validation {
@@ -86,4 +91,9 @@ variable "org" {
     condition     = var.org.actions_dials.can_approve_pull_request_reviews == false
     error_message = "Tier 1 Baseline Violation: can_approve_pull_request_reviews must be false."
   }
+}
+
+variable "repository_ids_by_name" {
+  description = "Map of stack-managed repository names to GitHub numeric repository IDs."
+  type        = map(number)
 }

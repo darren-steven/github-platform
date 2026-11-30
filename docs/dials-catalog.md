@@ -36,8 +36,8 @@ This catalog documents every governance control managed in `config/`, classified
 | `security_dials.members_can_fork_private_repositories` | `boolean` | `false` | `true` / `false` | Whether members can fork private/internal repositories. |
 | `security_dials.web_commit_signoff_required` | `boolean` | `false` | `true` / `false` | Requires DCO sign-off on web-based commits. |
 | `actions_dials.allowed_actions` | `string` | `"selected"` | `"selected"`, `"local_only"` | Restricts reusable Actions to verified/selected patterns or local-only. |
-| `actions_dials.enabled_repositories` | `string` | `"all"` | `"all"`, `"none"`, `"selected"` | Controls which organization repositories may run GitHub Actions; `selected` requires repository IDs in `enabled_repository_ids`. |
-| `actions_dials.enabled_repository_ids` | `array<integer>` | `[]` | Unique positive GitHub repository IDs; required when mode is `"selected"` | Repository allowlist applied when `enabled_repositories` is `"selected"`; must be empty for `"all"` or `"none"`. |
+| `actions_dials.enabled_repositories` | `string` | `"all"` | `"all"`, `"none"`, `"selected"` | Controls which organization repositories may run GitHub Actions; `selected` requires names in `enabled_repository_names`. |
+| `actions_dials.enabled_repository_names` | `array<string>` | `[]` | Unique names of repositories managed by the organization stack; required when mode is `"selected"` | Repository allowlist applied when `enabled_repositories` is `"selected"`; must be empty for `"all"` or `"none"`. |
 | `actions_dials.sha_pinning_required` | `boolean` | `true` | `true` / `false` | Requires third-party GitHub Actions to be pinned to a full commit SHA. |
 | `actions_dials.default_job_timeout_minutes` | `integer` | `60` | `15` .. `180` | Default workflow job timeout in minutes (`ORG-BASELINE-004/005`). |
 | `repository_defaults.min_reviewers` | `integer` | `2` | `2` .. `5` | Organization default minimum approving reviews on `main` PRs. |

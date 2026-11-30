@@ -475,30 +475,37 @@ def test_jira_autolink_config_validation():
 def test_actions_repository_selection_validation():
     selected_without_ids = {
         "enabled_repositories": "selected",
-        "enabled_repository_ids": [],
+        "enabled_repository_names": [],
     }
-    messages = val.validate_actions_repository_selection(selected_without_ids, "actions")
+    messages = val.validate_actions_repository_selection(selected_without_ids, "actions", {"api"})
     assert any("[ORG-ACTIONS-001]" in message for message in messages)
 
-    selected_with_ids = {
+    selected_with_names = {
         "enabled_repositories": "selected",
-        "enabled_repository_ids": [123],
+        "enabled_repository_names": ["api"],
     }
-    assert not val.validate_actions_repository_selection(selected_with_ids, "actions")
+    assert not val.validate_actions_repository_selection(selected_with_names, "actions", {"api"})
 
-    ids_without_selected_mode = {
+    names_without_selected_mode = {
         "enabled_repositories": "all",
-        "enabled_repository_ids": [123],
+        "enabled_repository_names": ["api"],
     }
-    messages = val.validate_actions_repository_selection(ids_without_selected_mode, "actions")
+    messages = val.validate_actions_repository_selection(names_without_selected_mode, "actions", {"api"})
     assert any("[ORG-ACTIONS-002]" in message for message in messages)
 
-    duplicate_ids = {
+    duplicate_names = {
         "enabled_repositories": "selected",
-        "enabled_repository_ids": [123, 123],
+        "enabled_repository_names": ["api", "api"],
     }
-    messages = val.validate_actions_repository_selection(duplicate_ids, "actions")
+    messages = val.validate_actions_repository_selection(duplicate_names, "actions", {"api"})
     assert any("[ORG-ACTIONS-003]" in message for message in messages)
+
+    unmanaged_name = {
+        "enabled_repositories": "selected",
+        "enabled_repository_names": ["unmanaged"],
+    }
+    messages = val.validate_actions_repository_selection(unmanaged_name, "actions", {"api"})
+    assert any("[ORG-ACTIONS-004]" in message for message in messages)
 
 
 def test_case_collision_and_progress_logging():

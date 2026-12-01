@@ -21,6 +21,7 @@ The `integrations/github` provider scopes organization settings, teams, and repo
 1. **Phase 1 — Local-State Plan-Only Alignment (Current)**:
    - Uses local state (`backend "local"`) and config-driven `import {}` blocks (`imports.tf`) to diff our YAML configuration against live GitHub without modifying any resources.
    - Run safely via `./scripts/tofu-plan.sh <org>`.
-2. **Phase 2 — Production Remote State (Planned)**:
-   - Switches `backend.tf` to encrypted Azure Storage remote state with Entra ID / OIDC state locking.
-   - Executes `tofu plan` on Pull Requests and gated `tofu apply` on merge to `main`.
+2. **Phase 2 — Production Remote State & Gated Wave Apply**:
+   - Switches `backend.tf` to encrypted Azure Storage remote state (`azurerm`) with Entra ID / OIDC state locking, Blob Versioning, and Soft Delete.
+   - Executes read-only `tofu plan` + safety firewall (`validate_tfplan.py --mode plan`) on Pull Requests via [`ci-validate-plan.yml`](../.github/workflows/ci-validate-plan.yml) and two-stage saved-plan `tofu apply` via [`cd-apply.yml`](../.github/workflows/cd-apply.yml) behind protected GitHub Environments (`apply-taswater`, `apply-enterprise`).
+   - Initial org onboarding is rolled out in narrow `-target` waves (`module.teams` → `module.org_baseline` → `github_repository` / `github_team_repository` → `github_repository_ruleset`) — see the [Gated Apply & Wave Rollout Guide](../docs/apply-rollout-guide.md).

@@ -14,18 +14,6 @@ defaults:
     permission: maintain
   - team: reporting
     permission: push
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - dataandanalytics
 repositories:
 - name: reporting
   description: Repository for version control of enterprise report objects

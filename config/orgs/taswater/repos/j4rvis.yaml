@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: j4rvis
     permission: maintain
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - j4rvis
 repositories:
 - name: AnyPoint
   description: Configuration files to connect to TasWater development environment

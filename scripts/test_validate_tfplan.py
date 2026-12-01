@@ -141,6 +141,17 @@ class ValidateTfPlanTests(unittest.TestCase):
         errors_override, _, _ = evaluate_plan(plan, max_changes=5, break_glass_override=True)
         self.assertEqual(errors_override, [])
 
+        errors_plan_mode, warnings_plan_mode, _ = evaluate_plan(plan, max_changes=5, mode="plan")
+        self.assertEqual(errors_plan_mode, [])
+        self.assertTrue(any("[PLAN-WARN-002]" in w for w in warnings_plan_mode))
+
+        # Destructive changes must STILL fail even in --mode plan
+        destructive_plan = {
+            "resource_changes": changes + [_rc('module.repositories.github_repository.this["svc-0"]', "github_repository", ["delete"])]
+        }
+        errors_destructive_plan, _, _ = evaluate_plan(destructive_plan, max_changes=5, mode="plan")
+        self.assertTrue(any("[PLAN-SAFE-001]" in e for e in errors_destructive_plan))
+
 
 if __name__ == "__main__":
     unittest.main()

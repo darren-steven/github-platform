@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: scada
     permission: push
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - scada
 repositories:
 - name: test
   description: Repository test

@@ -14,19 +14,6 @@ defaults:
     permission: maintain
   - team: bsa
     permission: maintain
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - platform-admins
-    - bsa
 repositories:
 - name: platform-azuredevops
   description: AzureDevops IaC

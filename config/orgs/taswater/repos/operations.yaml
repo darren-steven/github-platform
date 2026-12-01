@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: operations-team
     permission: push
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - operations-team
 repositories:
 - name: SCOM-ManagementPacks
   description: Repository for all SCOM Management Pack related development

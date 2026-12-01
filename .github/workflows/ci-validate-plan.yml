@@ -100,6 +100,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           python3 scripts/validate_tfplan.py "$RUNNER_TEMP/tofu-plan.json" \
+            --mode plan \
             --summary-markdown "$GITHUB_STEP_SUMMARY"
 
       - name: Add plan summary to job summary
@@ -209,6 +210,7 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
           python3 scripts/validate_tfplan.py "$RUNNER_TEMP/tofu-plan.json" \
+            --mode plan \
             --summary-markdown "$GITHUB_STEP_SUMMARY"
 
       - name: Add plan summary to job summary

@@ -45,8 +45,16 @@ def evaluate_plan(
     *,
     max_changes: int = 25,
     break_glass_override: bool = False,
+    mode: str = "apply",
 ) -> tuple[list[str], list[str], dict[str, int]]:
     """Evaluate a decoded `tofu show -json` plan object.
+
+    Args:
+        plan_data: Parsed JSON object from `tofu show -json`.
+        max_changes: Maximum mutating resources allowed before triggering blast-radius check.
+        break_glass_override: Relax only [PLAN-SAFE-004] for approved bulk waves.
+        mode: 'apply' (hard-fail on [PLAN-SAFE-004]) or 'plan' (warn on blast radius while
+              still hard-failing on [PLAN-SAFE-001..003] deletes, lockouts, and Tier 1 violations).
 
     Returns:
         Tuple of (errors, warnings, counts_summary).
@@ -168,11 +176,18 @@ def evaluate_plan(
 
     # [PLAN-SAFE-004] Single-Apply Blast-Radius Mutation Ceiling
     if not break_glass_override and counts["mutating_total"] > max_changes:
-        errors.append(
-            f"[PLAN-SAFE-004] Plan mutates {counts['mutating_total']} resources, exceeding the "
-            f"single-apply blast-radius ceiling ({max_changes}). Apply in smaller targeted batches "
-            "or approve an explicit break-glass bulk wave."
-        )
+        if mode == "plan":
+            warnings.append(
+                f"[PLAN-WARN-002] Plan mutates {counts['mutating_total']} resources, exceeding the "
+                f"single-apply blast-radius ceiling ({max_changes}). Read-only plan check permitted; "
+                "apply via cd-apply.yml in targeted waves (-target=...) or with break-glass approval."
+            )
+        else:
+            errors.append(
+                f"[PLAN-SAFE-004] Plan mutates {counts['mutating_total']} resources, exceeding the "
+                f"single-apply blast-radius ceiling ({max_changes}). Apply in smaller targeted batches "
+                "or approve an explicit break-glass bulk wave."
+            )
 
     return errors, warnings, counts
 
@@ -185,11 +200,12 @@ def render_markdown_summary(
     *,
     max_changes: int,
     break_glass_override: bool,
+    mode: str = "apply",
 ) -> str:
     """Render a GitHub Step Summary markdown report for reviewers."""
     status = "PASSED" if not errors else "BLOCKED"
     lines = [
-        f"### OpenTofu Plan Safety Firewall (`{plan_label}`): **{status}**",
+        f"### OpenTofu Plan Safety Firewall (`{plan_label}`, mode=`{mode}`): **{status}**",
         "",
         "| Metric | Count |",
         "| :--- | ---: |",
@@ -199,7 +215,7 @@ def render_markdown_summary(
         f"| Replace (`-/+`) | `{counts.get('replace', 0)}` |",
         f"| Import | `{counts.get('import', 0)}` |",
         f"| State Detach (`removed`) | `{counts.get('forget', 0)}` |",
-        f"| **Total Mutating Resources** | **`{counts.get('mutating_total', 0)}`** (ceiling: `{max_changes}`, break-glass: `{break_glass_override}`) |",
+        f"| **Total Mutating Resources** | **`{counts.get('mutating_total', 0)}`** (apply ceiling: `{max_changes}`, break-glass: `{break_glass_override}`) |",
         "",
     ]
     if errors:
@@ -207,7 +223,7 @@ def render_markdown_summary(
         lines.extend(f"- {err}" for err in errors)
         lines.append("")
     if warnings:
-        lines.append("#### Sub-Resource Deletion Warnings")
+        lines.append("#### Safety & Blast-Radius Warnings")
         lines.extend(f"- {warn}" for warn in warnings)
         lines.append("")
     return "\n".join(lines)
@@ -218,6 +234,12 @@ def main(argv: list[str] | None = None) -> int:
         description="Validate an OpenTofu JSON plan (`tofu show -json`) against zero-destroy safety guardrails."
     )
     parser.add_argument("plan_json", help="Path to the JSON plan output from `tofu show -json`.")
+    parser.add_argument(
+        "--mode",
+        choices=("plan", "apply"),
+        default="apply",
+        help="Execution mode: 'apply' blocks on [PLAN-SAFE-004] blast-radius ceiling; 'plan' warns on blast radius while still blocking [PLAN-SAFE-001..003].",
+    )
     parser.add_argument(
         "--max-changes",
         type=int,
@@ -254,11 +276,18 @@ def main(argv: list[str] | None = None) -> int:
         plan_data,
         max_changes=args.max_changes,
         break_glass_override=args.allow_break_glass_override,
+        mode=args.mode,
     )
 
-    # Also invoke Conftest against policies/terraform_plan_guardrails.rego if available on PATH
+    # Also invoke Conftest against policies/terraform_plan_guardrails.rego in strict apply mode
     conftest_bin = shutil.which("conftest")
-    if conftest_bin and REGO_POLICY_PATH.is_file() and args.max_changes == 25 and not args.allow_break_glass_override:
+    if (
+        conftest_bin
+        and REGO_POLICY_PATH.is_file()
+        and args.mode == "apply"
+        and args.max_changes == 25
+        and not args.allow_break_glass_override
+    ):
         proc = subprocess.run(
             [conftest_bin, "test", str(plan_path), "-p", str(REGO_POLICY_PATH)],
             capture_output=True,
@@ -275,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
             counts,
             max_changes=args.max_changes,
             break_glass_override=args.allow_break_glass_override,
+            mode=args.mode,
         )
         with open(args.summary_markdown, "a", encoding="utf-8") as handle:
             handle.write(summary_md + "\n")

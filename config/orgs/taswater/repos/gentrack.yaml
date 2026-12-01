@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: gentrack
     permission: push
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - gentrack
 repositories:
 - name: ARG1903_Equalisation
   description: Repository ARG1903_Equalisation

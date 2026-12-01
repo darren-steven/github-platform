@@ -294,25 +294,6 @@ def generate_candidates(inventory, include_archived=False):
         default_team_access = [{"team": t, "permission": p} for t, p in common_sig]
         default_approver_team = select_fallback_maintainer_team(default_team_access, valid_team_slugs)
 
-        default_environments = [
-            {
-                "name": "dev",
-                "description": "Development environment",
-                "require_approval": False,
-            },
-            {
-                "name": "staging",
-                "description": "Staging environment",
-                "require_approval": False,
-            },
-            {
-                "name": "prod",
-                "description": "Production environment",
-                "require_approval": True,
-                "approver_teams": [default_approver_team],
-            },
-        ]
-
         yaml_repos = []
         for r in drepos:
             rname = r["name"]
@@ -438,7 +419,6 @@ def generate_candidates(inventory, include_archived=False):
                 "archetype": default_archetype,
                 "topics": [dkey, org_slug],
                 "team_access": default_team_access,
-                "environments": default_environments,
             },
             "repositories": yaml_repos,
         }

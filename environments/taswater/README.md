@@ -33,3 +33,16 @@ This root OpenTofu stack compiles [`config/orgs/taswater/`](../../config/orgs/ta
    ```bash
    python3 scripts/generate_imports.py --org taswater
    ```
+
+## Phase 2: Gated Apply & Targeted Wave Rollout
+
+Once `backend.tf` is switched from `local` to `azurerm` OIDC remote state and `vars.TOFU_APPLY_ENABLED == 'true'`, production changes are applied exclusively via [`.github/workflows/cd-apply.yml`](../../.github/workflows/cd-apply.yml) behind the **`apply-taswater`** GitHub Environment (`@taswater/platform-admins` approval, `prevent_self_review = true`).
+
+Because [`scripts/validate_tfplan.py`](../../scripts/validate_tfplan.py) enforces a zero-destroy firewall (`[PLAN-SAFE-001]`) and a `25`-resource single-apply ceiling (`[PLAN-SAFE-004]`), roll out initial Day-0 alignment in **targeted waves** (`target` input on `cd-apply.yml`):
+
+1. **Wave 1 (`module.teams`)**: Import and align all 16 teams (`<= 25` changes).
+2. **Wave 2 (`module.repositories.github_repository.this["platform-github"]`, then `module.org_baseline`)**: Canary `platform-github` and lock in organization settings (`17115435`) + Actions allowlists.
+3. **Wave 3 (`module.repositories.github_repository.this` → `github_repository_dependabot_security_updates.this` → `github_team_repository.this`)**: Import and align repositories and team permissions (`max_changes: 200`–`300`).
+4. **Wave 4 (`module.repositories.github_repository_ruleset.default_branch`, then full stack)**: Roll out branch/tag Repository Rulesets and verify zero remaining drift.
+
+Full runbook, prerequisites, and safe `archived: true` / `removed {}` retirement procedures: **[Gated Apply & Wave Rollout Guide](../../docs/apply-rollout-guide.md)**.

@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: reporting
     permission: maintain
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - reporting
 repositories:
 - name: BI_IRIS_IncidentsHazards
   description: SSIS packate to import IRIS data into SQL from a flat file

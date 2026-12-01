@@ -18,6 +18,17 @@ This directory contains the CI validation, OpenTofu planning, and manual invento
 - **`vars.TOFU_PLAN_ENABLED`**: Set to `'true'` in repository variables to enable the live OpenTofu plan jobs in `ci-validate-plan.yml`.
 - **`vars.TOFU_APPLY_ENABLED`**: Set to `'true'` only after remote state (`azurerm` OIDC backend) and zero-destroy import alignment are complete to unlock stage-2 apply jobs in `cd-apply.yml`.
 
+## Targeted Canary & Wave Rollout (`cd-apply.yml`)
+
+To avoid exceeding the default `25`-resource blast-radius ceiling (`[PLAN-SAFE-004]`) or hitting GitHub secondary API rate limits during initial Day-0 onboarding (~700+ resources), trigger `cd-apply.yml` in targeted waves using its `workflow_dispatch` inputs:
+
+- **`stack`**: `taswater`, `enterprise`, or `taswater-rest-dials`.
+- **`target`** *(optional)*: Narrow OpenTofu `-target` address for staged rollouts — e.g., `module.teams` (Wave 1), `module.org_baseline` (Wave 2), `module.repositories.github_repository.this` (Wave 3), or a single canary repo `module.repositories.github_repository.this["platform-github"]`.
+- **`max_changes`**: Per-run mutation ceiling (default `25`; raise to `200`–`300` for approved resource-type waves).
+- **`break_glass_bulk_wave`**: Bypasses only the `[PLAN-SAFE-004]` count ceiling for peer-reviewed bulk waves (never bypasses `[PLAN-SAFE-001..003]` zero-destroy, self-lockout, or Tier 1 security rules).
+
+See the full step-by-step runbook in [`docs/apply-rollout-guide.md`](../../docs/apply-rollout-guide.md).
+
 ## Cross-Platform Case-Sensitivity Safeguards
 
 All workflow inputs (`org`) are automatically normalized to **lowercase** (`taswater`, never `TasWater`) before writing to `inventory/`, `candidates/`, `config/orgs/`, or `environments/`, and verified by `./scripts/validate.sh` so checkouts work identically on Windows, macOS, and Linux.

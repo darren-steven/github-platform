@@ -5,11 +5,13 @@ domain:
   description: Repositories aligned to the Platform domain in taswater.
   organization: taswater
 defaults:
-  archetype: shared-library
+  archetype: standard-microservice
   topics:
   - platform
   - taswater
   team_access:
+  - team: platform-admins
+    permission: maintain
   - team: bsa
     permission: maintain
   environments:
@@ -23,11 +25,24 @@ defaults:
     description: Production environment
     require_approval: true
     approver_teams:
+    - platform-admins
     - bsa
 repositories:
 - name: platform-azuredevops
   description: AzureDevops IaC
+  merge_strategies:
+    allow_squash_merge: true
+    allow_merge_commit: false
+    allow_rebase_merge: false
+    allow_auto_merge: false
+    delete_branch_on_merge: true
 - name: platform-github
   description: GitGub IaC
+  merge_strategies:
+    allow_squash_merge: true
+    allow_merge_commit: false
+    allow_rebase_merge: false
+    allow_auto_merge: false
+    delete_branch_on_merge: true
   jira_autolink:
     project_key: PPLCTNS

@@ -55,7 +55,8 @@
       "required": [
         "enforce_saml_sso",
         "default_repository_permission",
-        "members_can_create_public_repositories"
+        "members_can_create_public_repositories",
+        "secret_scanning_validity_checks_enabled"
       ],
       "properties": {
         "enforce_saml_sso": {
@@ -80,6 +81,11 @@
             false
           ],
           "description": "Tier 1 Baseline: Public repository creation is strictly disabled across the enterprise."
+        },
+        "secret_scanning_validity_checks_enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Dial: Enable enterprise-wide GitHub secret scanning partner validity checks."
         }
       }
     },
@@ -100,6 +106,9 @@
           "additionalProperties": false,
           "required": [
             "allowed_actions",
+            "default_workflow_permissions",
+            "can_approve_pull_request_reviews",
+            "max_artifact_retention_days",
             "runner_groups"
           ],
           "properties": {
@@ -111,6 +120,29 @@
               ],
               "default": "selected",
               "description": "Enterprise default policy restricting reusable GitHub Actions."
+            },
+            "default_workflow_permissions": {
+              "type": "string",
+              "enum": [
+                "read"
+              ],
+              "default": "read",
+              "description": "Tier 1 Baseline: Enterprise-wide default GITHUB_TOKEN permission must be read-only."
+            },
+            "can_approve_pull_request_reviews": {
+              "type": "boolean",
+              "enum": [
+                false
+              ],
+              "default": false,
+              "description": "Tier 1 Baseline: Workflows cannot approve pull requests across the enterprise."
+            },
+            "max_artifact_retention_days": {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 90,
+              "default": 90,
+              "description": "FinOps Ceiling: Maximum Actions artifact and log retention days allowed across managed organizations (7..90)."
             },
             "runner_groups": {
               "type": "array",
@@ -145,6 +177,20 @@
                       "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
                     },
                     "description": "Managed organization slugs granted access when visibility is 'selected'."
+                  },
+                  "restricted_to_workflows": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Dial: Restrict enterprise runner group execution to reusable workflows listed in selected_workflows."
+                  },
+                  "selected_workflows": {
+                    "type": "array",
+                    "default": [],
+                    "items": {
+                      "type": "string",
+                      "minLength": 5
+                    },
+                    "description": "Reusable workflow refs permitted to run on this group when restricted_to_workflows is true."
                   },
                   "allow_public_repositories": {
                     "type": "boolean",
@@ -296,6 +342,7 @@
         "required": [
           "description",
           "visibility",
+          "protect_release_tags",
           "features",
           "merge_strategies",
           "branch_protection",
@@ -313,6 +360,11 @@
               "internal"
             ],
             "description": "Repository visibility (Tier 1 blocks 'public')."
+          },
+          "protect_release_tags": {
+            "type": "boolean",
+            "default": true,
+            "description": "Protect v* release tags against deletion, force-push, and tag hijacking via Repository Rulesets."
           },
           "features": {
             "type": "object",

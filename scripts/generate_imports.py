@@ -81,7 +81,7 @@ def generate_imports(org_slug: str) -> int:
     live_repos = {
         r["name"]: r
         for r in inventory.get("repositories", [])
-        if isinstance(r, dict) and not r.get("archived", False) and "name" in r
+        if isinstance(r, dict) and "name" in r
     }
 
     # Load declared teams from teams.yaml
@@ -100,6 +100,7 @@ def generate_imports(org_slug: str) -> int:
             rname = repo["name"]
             eff_ta = repo.get("team_access") if repo.get("team_access") else default_team_access
             declared_repos[rname] = {
+                "archived": bool(repo.get("archived", False)),
                 "team_access": eff_ta,
                 "jira_autolink": repo.get("jira_autolink"),
             }
@@ -189,6 +190,7 @@ def generate_imports(org_slug: str) -> int:
     for rname in sorted(declared_repos.keys()):
         if rname not in live_repos:
             continue
+        is_archived = declared_repos[rname]["archived"] or bool(live_repos[rname].get("archived", False))
         repo_count += 1
         lines.extend(
             [
@@ -197,6 +199,12 @@ def generate_imports(org_slug: str) -> int:
                 f"  id = {hcl_quote(rname)}",
                 "}",
                 "",
+            ]
+        )
+        if is_archived:
+            continue
+        lines.extend(
+            [
                 "import {",
                 f"  to = module.repositories.github_repository_dependabot_security_updates.this[{hcl_quote(rname)}]",
                 f"  id = {hcl_quote(rname)}",

@@ -1,89 +1,45 @@
-Here is a tour of what you will see in **`https://dev.azure.com/tofutest`**, mapped to the **Tier 1 (Locked Baselines)** and **Tier 2/3 (YAML Dials)** that created them:
+# GitHub Enterprise Cloud UI Verification Guide (`portal-check.md`)
+
+Use this checklist in **`https://github.com/enterprises/taswater`** and **`https://github.com/orgs/taswater/settings`** to visually verify the **Tier 1 (Locked Baselines)** and **Tier 2/3 (YAML Dials)** enforced by OpenTofu and `scripts/reconcile_rest_dials.py`.
 
 ---
 
-### 1. Organization-Level Settings (`https://dev.azure.com/tofutest/_settings/`)
+## 1. Enterprise Settings (`https://github.com/enterprises/taswater/settings`)
 
-* **Organization settings → Permissions (`/_settings/groups`)**
-  * You will see the 4 governance groups defined in [config/groups.yaml](../config/groups.yaml):
-    * **AzDO Platform Admins** (`[PLATFORM-ADMIN] ...`)
-    * **AzDO Governance Maintainers** (`[MAINTAINER] ...`)
-    * **AzDO Security Auditors** (`[AUDITOR] ...`)
-    * **AzDO IaC Control Plane Automation** (`[SERVICE-PRINCIPAL-AUTOMATION] ...`)
-* **Organization settings → Pipelines → Agent pools (`/_settings/agentpools`)**
-  * You will see the 2 custom pools from [config/org.yaml](../config/org.yaml):
-    * **`taswater-linux-mdp`** and **`taswater-regulated-mdp`** (with auto-provisioning across all projects turned **Off** for least privilege).
-
----
-
-### 2. Project Overview & Feature Dials (`https://dev.azure.com/tofutest/Example%20Platform%20Service`)
-
-Open the **`Example Platform Service`** project (configured via [config/projects/example-service.yaml](../config/projects/example-service.yaml)):
-
-* **Left Navigation Sidebar**:
-  * Notice **Test Plans** is completely hidden from the left menu because `features.testplans: "disabled"` is set in the project YAML, while **Boards**, **Repos**, **Pipelines**, and **Artifacts** are enabled.
-* **Project settings → Overview**:
-  * **Description**: Prefixed with `[Archetype: standard-microservice]`.
-  * **Visibility**: **Private** *(Tier 1 Locked Baseline)*.
-  * **Process**: **Agile**.
-* **Project settings → Teams**:
-  * You will see the 3 teams provisioned from YAML:
-    * **`Example Service Developers`** (`contributor` role)
-    * **`Example Service Maintainers`** (`lead` role)
-    * **`Example Service Readers`** (`reader` role)
+- **Authentication security (`settings/security`)**:
+  - **SAML single sign-on**: Enforced via Entra ID (`security_settings.enforce_saml_sso: true`).
+- **Policies → Repositories**:
+  - **Repository creation**: Public repository creation blocked across all organizations (`members_can_create_public_repositories: false`).
+- **Policies → Actions**:
+  - **Workflow permissions**: Read-only default `GITHUB_TOKEN`, workflows cannot approve pull requests (`github_enterprise_actions_workflow_permissions`).
+- **Code security and analysis**:
+  - Secret scanning, push protection, and partner validity checks enabled for new repositories (`github_enterprise_security_analysis_settings`).
+- **Billing & Cost Management → Budgets**:
+  - Organization `actions` budget (`$500/mo`, `prevent_further_usage: true`) reconciled from `config/orgs/taswater/org.yaml`.
 
 ---
 
-### 3. Pipeline Security Toggles (`Project settings → Pipelines → Settings`)
+## 2. Organization Settings (`https://github.com/orgs/taswater/settings`)
 
-All 6 security switches are turned **On**:
-* **Limit job authorization scope to current project for non-release pipelines**: **On** *(Dial)*
-* **Limit job authorization scope to current project for release pipelines**: **On** *(Tier 1 Baseline)*
-* **Protect access to repositories in YAML pipelines**: **On** *(Dial)*
-* **Limit variables that can be set at queue time**: **On** *(Dial)*
-* **Publish metadata from pipelines**: **On** *(Dial)*
-* **Disable anonymous access to badges** (`status_badges_are_private`): **On** *(Tier 1 Baseline)*
-
----
-
-### 4. Git Repositories, Permissions & Branch Policies (`Project settings → Repositories`)
-
-You will see **`example-service-api`** and **`example-service-worker`**:
-
-1. **Least-Privilege Git Permissions (`Select a repo → Security tab`)**:
-   * Click on **`Example Service Developers`**, **`Example Service Maintainers`**, or **`Example Service Readers`**:
-     * **Force push (rewrite history)**: Explicitly **Deny** across all teams *(Tier 1 Baseline)*.
-     * **Edit policies**: Explicitly **Deny** across all teams *(Tier 1 Baseline — prevents click-ops tampering with branch policies)*.
-     * **Delete repository / Manage permissions**: Explicitly **Deny**.
-     * **Readers** only have `Read = Allow`; **Developers** add `Contribute`, `Create branch`, and `Contribute to pull requests`; **Maintainers** add `Create tag` and `Manage notes`.
-2. **Branch Protection (`Select a repo → Policies tab → Branch Policies → main`)**:
-   * **Require a minimum number of reviewers**: **On**
-     * Minimum number of reviewers: **`2`** *(Tier 2 Dial)*
-     * *Allow requestors to approve their own changes*: **Unchecked** *(Tier 1 Baseline)*
-     * *Prohibit the most recent pusher from approving their own changes*: **Checked** *(Tier 1 Baseline)*
-     * *When new changes are pushed -> Reset all approval votes*: **Checked** *(Tier 2 Dial)*
-   * **Check for linked work items**: **On** (`Required` / Blocking)
-   * **Check for comment resolution**: **On** (`Required` / Blocking)
-   * **Limit merge types**: **On**
-     * **Basic merge (no fast-forward)** and **Squash merge** are **Checked**; both Rebase options are **Unchecked**.
-   * **Automatically included reviewers** (on **`example-service-api` → `main`**):
-     * Reviewer: **`Example Service Maintainers`**
-     * Path filter: **`/infra/*;/.azdo/*`** (`Required` / Blocking — the Azure Repos equivalent of `CODEOWNERS`).
+- **Member privileges (`settings/member_privileges`)**:
+  - **Repository creation**: Public, Private, and Internal unmanaged creation all **Unchecked** (`org.yaml` → `security_dials`).
+  - **Repository forking**: Allow forking of private and internal repositories **Unchecked**.
+  - **Repository visibility change / deletion / issue deletion**: **Disabled** for members (Tier 1 REST baseline).
+  - **Outside collaborators**: Allow repository administrators to invite outside collaborators **Unchecked**.
+  - **Pages creation**: Public and Private Pages **Unchecked** (`members_can_create_public_pages = false` Tier 1).
+- **Actions → General (`settings/actions`)**:
+  - **Policies**: Selected repositories (`platform-github`, `platform-azuredevops`) + Allowed actions (`GitHub-owned`, `Verified creators`, `opentofu/setup-opentofu@*`) + **Require actions to be pinned to a full-length commit SHA** enabled.
+  - **Artifact and log retention**: `14` days (`actions_dials.artifact_retention_days`).
+  - **OIDC subject claim**: Customized to `repo`, `context`, `job_workflow_ref` (`github_actions_organization_oidc_subject_claim_customization_template`).
 
 ---
 
-### 5. Environments & Production Approval Gate (`Pipelines → Environments`)
+## 3. Repository Rulesets, Tags & Environments (`https://github.com/TasWater/<repo>/settings`)
 
-Navigate to **Pipelines → Environments**:
-* You will see **`dev`**, **`staging`**, and **`prod`**.
-* Click **`prod`** → **Approvals and checks** tab:
-  * You will see an active **Approvals** gate assigned to **`Example Service Maintainers`**, with *Allow approvers to approve their own runs* **Unchecked** *(Tier 1 Baseline)*.
-
----
-
-### 6. Variable Groups (`Pipelines → Library`)
-
-Navigate to **Pipelines → Library**:
-* Open **`example-service-nonprod-vars`**:
-  * Contains `LOG_LEVEL = Information` and `SERVICE_REGION = australiaeast`.
-  * Under **Pipeline permissions**, it is restricted to explicit per-pipeline authorization rather than open to all pipelines *(Tier 1 Baseline)*.
+- **Rules → Rulesets (`settings/rules`)**:
+  - **`default-branch-baseline`** (`Active`, targeting `~DEFAULT_BRANCH`):
+    - Blocks deletion and force-pushes; enforces `>= 2` approving reviews (`>= 3` + signed commits on `scada` and `finance`), `dismiss_stale_reviews_on_push`, and `require_last_push_approval`.
+  - **`release-tags-immutability`** (`Active`, targeting `refs/tags/v*`):
+    - Blocks tag deletion, force-updates, and tag hijacking on all non-sandbox archetypes.
+- **Environments (`settings/environments`)**:
+  - **`prod`** environment requires designated `approver_teams` review with **Prevent self-review** enabled (`prevent_self_review = true`) and administrator bypass disabled (`can_admins_bypass = false`).

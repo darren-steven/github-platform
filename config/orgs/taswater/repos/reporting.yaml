@@ -27,6 +27,7 @@ defaults:
 repositories:
 - name: BI_IRIS_IncidentsHazards
   description: SSIS packate to import IRIS data into SQL from a flat file
+  default_branch: master
 - name: ExtractExchangeAttachment
   description: Extracts attachments from emails in an exchange mailbox
   team_access:
@@ -34,7 +35,10 @@ repositories:
     permission: pull
   - team: reporting
     permission: maintain
+  default_branch: master
 - name: Scripts_BureauOfMetereology
   description: Scripts to get data from the BOM sites
+  default_branch: master
 - name: SSIS_BureauOfMetereology
   description: SSIS Packages to extract data from the BOM site and load in to a database
+  default_branch: master

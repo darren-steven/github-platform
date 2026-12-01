@@ -10,6 +10,7 @@ resource "github_repository" "this" {
   name        = each.value.name
   description = each.value.description
   visibility  = each.value.visibility
+  archived    = try(each.value.archived, false)
   topics      = each.value.topics
 
   # Repository feature toggles (from archetype + optional repo override)
@@ -47,7 +48,10 @@ resource "github_repository" "this" {
 # Source: archetype.security.dependabot_security_updates (+ optional repo override)
 # -----------------------------------------------------------------------------
 resource "github_repository_dependabot_security_updates" "this" {
-  for_each = var.repositories
+  for_each = {
+    for k, r in var.repositories : k => r
+    if !try(r.archived, false)
+  }
 
   repository = github_repository.this[each.key].name
   enabled    = each.value.security.dependabot_security_updates

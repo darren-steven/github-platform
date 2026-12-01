@@ -27,7 +27,10 @@ defaults:
 repositories:
 - name: anywhere_development
   description: Repository anywhere_development
+  default_branch: master
 - name: turbine_deployment
   description: Turbine repository for environment deployments
+  default_branch: master
 - name: turbine_development
   description: Turbine Project Development Repository
+  default_branch: master

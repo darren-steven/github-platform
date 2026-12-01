@@ -27,5 +27,7 @@ defaults:
 repositories:
 - name: customer-interaction-eapi-v1
   description: Repository customer-interaction-eapi-v1
+  default_branch: master
 - name: customer-interaction-papi-v1
   description: Repository customer-interaction-papi-v1
+  default_branch: master

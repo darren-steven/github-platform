@@ -16,7 +16,7 @@ locals {
           approver_teams           = env.approver_teams
           deployment_branch_policy = env.deployment_branch_policy
         }
-      ]
+      ] if !try(repo.archived, false)
     ]) : item.key => item
   }
 }
@@ -24,8 +24,10 @@ locals {
 resource "github_repository_environment" "this" {
   for_each = local.repository_environments
 
-  repository  = github_repository.this[each.value.repo_name].name
-  environment = each.value.env_name
+  repository          = github_repository.this[each.value.repo_name].name
+  environment         = each.value.env_name
+  prevent_self_review = each.value.require_approval ? true : null
+  can_admins_bypass   = each.value.require_approval ? false : true
 
   dynamic "reviewers" {
     for_each = each.value.require_approval && length(each.value.approver_teams) > 0 ? [1] : []

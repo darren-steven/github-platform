@@ -28,6 +28,7 @@ repositories:
 - name: Survey-ASDS_CADtoGIS_Translator
   description: FME workbenches, lookup tables, and auxiliary files for the CAD to
     GIS translator
+  default_branch: master
 - name: Survey-ASDS_V2_Support_Files
   description: ASDS V2 Support Files
   archetype: standard-microservice

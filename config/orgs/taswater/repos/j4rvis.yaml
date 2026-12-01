@@ -28,9 +28,13 @@ repositories:
 - name: AnyPoint
   description: Configuration files to connect to TasWater development environment
   archetype: standard-microservice
+  default_branch: master
 - name: customer-ebilling-eapi-v1
   description: Repository customer-ebilling-eapi-v1
+  default_branch: master
 - name: ebilling-papi-v1
   description: Repository ebilling-papi-v1
+  default_branch: master
 - name: taswater-error-handling-util
   description: Repository taswater-error-handling-util
+  default_branch: master

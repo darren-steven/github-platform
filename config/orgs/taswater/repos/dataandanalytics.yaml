@@ -29,3 +29,4 @@ defaults:
 repositories:
 - name: reporting
   description: Repository for version control of enterprise report objects
+  default_branch: master

@@ -41,6 +41,14 @@ FORBIDDEN_HCL_PATTERNS = [
         re.compile(r"archive_on_destroy\s*=\s*false"),
         "Tier 1 Violation: archive_on_destroy must remain true on github_repository.",
     ),
+    (
+        re.compile(r"members_can_create_public_pages\s*=\s*true"),
+        "Tier 1 Violation: members_can_create_public_pages must remain false.",
+    ),
+    (
+        re.compile(r"prevent_self_review\s*=\s*false"),
+        "Tier 1 Violation: prevent_self_review must not be hardcoded to false on approval-gated environments.",
+    ),
 ]
 
 
@@ -74,6 +82,15 @@ def main() -> int:
         if not re.search(r"archive_on_destroy\s*=\s*true", repo_text):
             errors.append(
                 "modules/domain-repositories/main.tf: github_repository must explicitly set archive_on_destroy = true."
+            )
+
+    # Ensure github_repository_environment enforces prevent_self_review when require_approval is true
+    repo_envs = Path("modules/domain-repositories/environments.tf")
+    if repo_envs.is_file():
+        envs_text = repo_envs.read_text(encoding="utf-8")
+        if "prevent_self_review" not in envs_text:
+            errors.append(
+                "modules/domain-repositories/environments.tf: github_repository_environment must configure prevent_self_review."
             )
 
     # 2. Documentation completeness: every module and environment directory must have a README.md

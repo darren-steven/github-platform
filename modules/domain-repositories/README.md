@@ -6,10 +6,10 @@ Provisions and governs GitHub repositories across all domain files (`config/orgs
 
 | File | Responsibility | GitHub Resources |
 | :--- | :--- | :--- |
-| [`main.tf`](./main.tf) | Repository creation, visibility, features, merge strategies, and GHAS/Dependabot security. | `github_repository`, `github_repository_dependabot_security_updates` |
-| [`branch_protection.tf`](./branch_protection.tf) | Modern GitHub Repository Rulesets targeting `~DEFAULT_BRANCH`. | `github_repository_ruleset` |
+| [`main.tf`](./main.tf) | Repository creation, visibility, `archived` lifecycle toggle, features, merge strategies, and GHAS/Dependabot security. | `github_repository`, `github_repository_dependabot_security_updates` |
+| [`branch_protection.tf`](./branch_protection.tf) | Modern GitHub Repository Rulesets targeting `~DEFAULT_BRANCH` and release tags (`refs/tags/v*`). | `github_repository_ruleset` |
 | [`team_access.tf`](./team_access.tf) | Least-privilege team permission assignments (`pull`, `triage`, `push`, `maintain`). | `github_team_repository` |
-| [`environments.tf`](./environments.tf) | Deployment environments (`dev`, `staging`, `prod`), reviewer gates, and branch policies. | `github_repository_environment` |
+| [`environments.tf`](./environments.tf) | Deployment environments (`dev`, `staging`, `prod`), reviewer gates (`prevent_self_review = true`), and branch policies. | `github_repository_environment` |
 | [`actions_variables.tf`](./actions_variables.tf) | Non-sensitive repository GitHub Actions variables. | `github_actions_variable` |
 | [`autolinks.tf`](./autolinks.tf) | Optional per-repository Jira issue references using an enterprise default or repository-specific browse URL. | `github_repository_autolink_reference` |
 

@@ -4,7 +4,7 @@
 resource "github_repository_autolink_reference" "jira" {
   for_each = {
     for name, repo in var.repositories : name => repo
-    if repo.jira_autolink != null
+    if repo.jira_autolink != null && !try(repo.archived, false)
   }
 
   repository = github_repository.this[each.key].name

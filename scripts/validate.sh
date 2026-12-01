@@ -43,8 +43,9 @@ fi
 # Layer 3: Inventory Extraction & Candidate Generator Regression Suite
 # -----------------------------------------------------------------------------
 echo ""
-echo "[3/4] Running Inventory Extraction & Domain Deduction Regression Tests..."
+echo "[3/4] Running Inventory Extraction, REST Reconciler & HCL Guardrail Tests..."
 python3 "${REPO_ROOT}/scripts/test_inventory_and_candidates.py"
+python3 "${REPO_ROOT}/scripts/test_reconcile_rest_dials.py"
 python3 "${REPO_ROOT}/scripts/validate_hcl.py"
 
 # -----------------------------------------------------------------------------

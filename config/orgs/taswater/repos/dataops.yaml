@@ -27,8 +27,11 @@ defaults:
 repositories:
 - name: dataops-fme
   description: FME Prod Repo
+  default_branch: master
 - name: dataops-fme-test
   description: FME Test Repo
+  default_branch: master
 - name: dataops-general
   description: general folder containing tools, scripts, programs, config files for
     dataops that does not warrant its own folder - data and analytics team
+  default_branch: master

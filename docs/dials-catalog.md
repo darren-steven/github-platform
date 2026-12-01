@@ -2,112 +2,88 @@
 
 This catalog documents every governance control managed in `config/`, classified into:
 
-- **Tier 1 — Immutable Baselines**: Locked by JSON Schemas (`schemas/`) and OPA/Python policies (`policies/`, `scripts/`). Cannot be weakened via YAML configuration.
-- **Tier 2 — Bounded Dials**: Exposed in `config/**/*.yaml` and constrained within safe security bounds.
+- **Tier 1 — Immutable Baselines**: Locked by JSON Schemas (`schemas/`), OPA/Python policies (`policies/`, `scripts/`), OpenTofu HCL (`modules/`), and the REST reconciler (`scripts/reconcile_rest_dials.py`). Cannot be weakened via YAML configuration.
+- **Tier 2 — Bounded Dials**: Exposed in `config/**/*.yaml` and constrained within safe security and FinOps bounds.
 - **Tier 3 — Self-Service Catalogs**: Teams (`teams.yaml`) and domain-grouped repositories (`repos/<domain>.yaml`).
 
 ---
 
-## 1. Tier 1: Immutable Baselines (Locked in Schemas & Policies)
+## 1. Tier 1: Immutable Baselines (Locked in Schemas, Policies & Engine)
 
-| Domain | Control / Invariant | Enforced Value | Enforcing Schema / Policy | Security Rationale |
+| Domain | Control / Invariant | Enforced Value | Enforcing Layer | Security Rationale |
 | :--- | :--- | :--- | :--- | :--- |
 | **Enterprise Security** | `enforce_saml_sso` | `true` | `enterprise.schema.json` & `ENT-BASELINE-001` | Mandates Entra ID SAML/OIDC authentication across the enterprise. |
-| **Enterprise Security** | `members_can_create_public_repositories` | `false` | `enterprise.schema.json` & `ENT-BASELINE-002` | Prevents accidental public exposure of intellectual property or source code. |
-| **Repository Visibility** | `visibility` | `"private"` or `"internal"` | `domain-repos.schema.json` | Public repositories are blocked at the schema level across all archetypes. |
-| **Repository Access** | `team_access[].permission` | `"pull"`, `"triage"`, `"push"`, `"maintain"` | `domain-repos.schema.json` | Blocks repository `"admin"` permissions for teams so branch rulesets and security settings remain strictly governed by IaC. |
-| **Branch Protection** | `dismiss_stale_reviews` & `require_last_push_approval` | `true`, `true` | `enterprise.schema.json` & `domain-repos.schema.json` | Enforces true four-eyes review; pushing new commits resets approvals and the last pusher cannot self-approve. |
-| **GitHub Actions** | `default_workflow_permissions` & `can_approve_pull_request_reviews` | `"read"`, `false` | `org.schema.json` & `ORG-BASELINE-006/007` | Scopes `GITHUB_TOKEN` to read-only by default and prevents workflows from approving pull requests. |
-| **Advanced Security** | `secret_scanning`, `secret_scanning_push_protection`, `dependabot_alerts` | `true` (non-sandbox) | `repo_guardrails.rego` (`REPO-POLICY-003`) | Blocks credential leaks at push time and tracks vulnerable dependencies on all production/shared archetypes. |
-| **Deployments** | Production Environment Approval (`prod` / `production`) | `require_approval: true` + valid `approver_teams` | `repo_guardrails.rego` (`REPO-POLICY-004/005`) | Requires approval from a designated maintainer team before production deployment. |
-| **Secrets Management** | Plain-text secrets in `environment_variables` | Blocked (`REPO-POLICY-007`) | `repo_guardrails.rego` | Prevents tokens, passwords, or keys from being committed in YAML; mandates GitHub Encrypted Secrets / Azure Key Vault OIDC. |
+| **Enterprise Security** | `members_can_create_public_repositories` | `false` | `enterprise.schema.json`, `ENT-BASELINE-002` & `org-baseline` HCL | Prevents accidental public exposure of intellectual property or source code. |
+| **GitHub Pages** | `members_can_create_public_pages` | `false` | `org-baseline` HCL & `validate_hcl.py` | Prevents public website publication even from private/internal repositories. |
+| **Org Destructive Click-Ops** | `members_can_change_repo_visibility`, `members_can_delete_repositories`, `members_can_delete_issues` | `false`, `false`, `false` | `scripts/reconcile_rest_dials.py` (`PATCH /orgs/{org}`) | Ensures repository lifecycle and visibility changes happen solely via reviewed IaC. |
+| **Repository Visibility** | `visibility` & `archive_on_destroy` | `"private"` / `"internal"`, `true` | `domain-repos.schema.json` & `domain-repositories` HCL | Blocks public repos and archives removed repos instead of deleting Git history. |
+| **Repository Access** | `team_access[].permission` | `"pull"`, `"triage"`, `"push"`, `"maintain"` | `domain-repos.schema.json` & HCL validation | Blocks repository `"admin"` permissions for teams so rulesets remain governed by IaC. |
+| **Branch & Tag Rulesets** | `dismiss_stale_reviews`, `require_last_push_approval`, `protect_release_tags` | `true`, `true`, `true` (non-sandbox) | `enterprise.schema.json`, `ENT-BASELINE-008` & `branch_protection.tf` | Enforces four-eyes PR review on `~DEFAULT_BRANCH` and blocks `refs/tags/v*` hijacking. |
+| **GitHub Actions** | `default_workflow_permissions` & `can_approve_pull_request_reviews` | `"read"`, `false` | `org.schema.json`, `ENT-BASELINE-007`, `ORG-BASELINE-006/007` & HCL | Scopes `GITHUB_TOKEN` to read-only at both enterprise and org levels; workflows cannot approve PRs. |
+| **Advanced Security** | `secret_scanning`, `secret_scanning_push_protection`, `dependabot_alerts` | `true` (non-sandbox) | `repo_guardrails.rego` (`REPO-POLICY-003`) & Enterprise GHAS HCL | Blocks credential leaks at push time and tracks vulnerable dependencies. |
+| **Deployments** | Production Approval (`prod`) & `prevent_self_review` | `require_approval: true`, `prevent_self_review = true`, `can_admins_bypass = false` | `REPO-POLICY-004/005`, `environments.tf` & `validate_hcl.py` | Requires designated maintainer team approval and prevents deployers from approving their own runs. |
+| **Secrets Management** | Plain-text secrets in `environment_variables` | Blocked (`REPO-POLICY-007`) | `repo_guardrails.rego` & `validate_config.py` | Prevents credentials in YAML; mandates GitHub Encrypted Secrets / Azure Key Vault OIDC. |
 
 ---
 
 ## 2. Tier 2: Exposed Organization Dials (`config/orgs/<org>/org.yaml`)
 
-> **Approval Requirement**: Changes to `config/orgs/<org>/org.yaml` affect the entire GitHub Organization and require Platform Admin review.
+> **Approval Requirement**: Changes to `config/orgs/<org>/org.yaml` affect the entire GitHub Organization and require **Platform Admin** review.
 
-| YAML Path | Type | Default | Allowed Bounds | Description & Blast Radius |
+| YAML Path | Type | Default | Allowed Bounds | Enforcement Engine & Blast Radius |
 | :--- | :--- | :--- | :--- | :--- |
-| `organization.default_archetype` | `string` | `"standard-microservice"` | `"standard-microservice"`, `"regulated-workload"`, `"shared-library"`, `"sandbox"` | Default archetype for repositories in the organization. |
-| `security_dials.members_can_create_private_repositories` | `boolean` | `false` | `true` / `false` | Whether members can create unmanaged private repos outside IaC. |
-| `security_dials.members_can_create_internal_repositories` | `boolean` | `false` | `true` / `false` | Whether members can create unmanaged internal repos outside IaC. |
-| `security_dials.members_can_fork_private_repositories` | `boolean` | `false` | `true` / `false` | Whether members can fork private/internal repositories. |
-| `security_dials.web_commit_signoff_required` | `boolean` | `false` | `true` / `false` | Requires DCO sign-off on web-based commits. |
-| `actions_dials.allowed_actions` | `string` | `"selected"` | `"selected"`, `"local_only"` | Restricts reusable Actions to verified/selected patterns or local-only. |
-| `actions_dials.enabled_repositories` | `string` | `"all"` | `"all"`, `"none"`, `"selected"` | Controls which organization repositories may run GitHub Actions; `selected` requires names in `enabled_repository_names`. |
-| `actions_dials.enabled_repository_names` | `array<string>` | `[]` | Unique names of repositories managed by the organization stack; required when mode is `"selected"` | Repository allowlist applied when `enabled_repositories` is `"selected"`; must be empty for `"all"` or `"none"`. |
-| `actions_dials.sha_pinning_required` | `boolean` | `true` | `true` / `false` | Requires third-party GitHub Actions to be pinned to a full commit SHA. |
-| `actions_dials.default_job_timeout_minutes` | `integer` | `60` | `15` .. `180` | Default workflow job timeout in minutes (`ORG-BASELINE-004/005`). |
-| `repository_defaults.min_reviewers` | `integer` | `2` | `2` .. `5` | Organization default minimum approving reviews on `main` PRs. |
-| `repository_defaults.allowed_merge_types.*` | `object` | `squash: true`, `merge_commit: true` | At least 1 merge strategy `true` | Controls default allowed PR merge methods (`squash`, `merge_commit`, `rebase`, `auto_merge`, `delete_branch_on_merge`). |
+| `organization.default_archetype` | `string` | `"standard-microservice"` | `"standard-microservice"`, `"regulated-workload"`, `"shared-library"`, `"sandbox"` | OpenTofu (`config-resolver`): Default archetype for org repositories. |
+| `security_dials.members_can_create_private_repositories` | `boolean` | `false` | `true` / `false` | OpenTofu (`github_organization_settings`): Unmanaged private repo creation. |
+| `security_dials.members_can_create_internal_repositories` | `boolean` | `false` | `true` / `false` | OpenTofu (`github_organization_settings`): Unmanaged internal repo creation. |
+| `security_dials.members_can_fork_private_repositories` | `boolean` | `false` | `true` / `false` | OpenTofu (`github_organization_settings`): Private/internal repository forking. |
+| `security_dials.members_can_invite_outside_collaborators` | `boolean` | `false` | `true` / `false` | REST Reconciler: Blocks guest collaborators that bypass `teams.yaml` and consume GHEC seats. |
+| `security_dials.members_can_create_private_pages` | `boolean` | `false` | `true` / `false` | OpenTofu (`github_organization_settings`): Controls private/internal GitHub Pages sites. |
+| `security_dials.deploy_keys_enabled_for_repositories` | `boolean` | `false` | `true` / `false` | REST Reconciler: Disables SSH deploy keys in favor of short-lived GitHub App / OIDC tokens. |
+| `security_dials.dependency_graph_enabled_for_new_repositories` | `boolean` | `true` | `true` / `false` | OpenTofu (`github_organization_settings`): Enables Dependency Graph on new repos. |
+| `security_dials.dependabot_security_updates_enabled_for_new_repositories` | `boolean` | `true` | `true` / `false` | OpenTofu (`github_organization_settings`): Enables automated Dependabot PRs on new repos. |
+| `security_dials.secret_scanning_validity_checks_enabled` | `boolean` | `true` | `true` / `false` | REST Reconciler: Verifies whether detected partner tokens are actively live. |
+| `actions_dials.allowed_actions` | `string` | `"selected"` | `"selected"`, `"local_only"` | OpenTofu (`github_actions_organization_permissions`): Restricts third-party Actions. |
+| `actions_dials.patterns_allowed` | `array<string>` | `["opentofu/setup-opentofu@*"]` | Valid `owner/repo@*` patterns | OpenTofu: Explicit third-party Action allowlist when `allowed_actions` is `"selected"`. |
+| `actions_dials.enabled_repositories` & `enabled_repository_names` | `string` / `array` | `"selected"` | Managed repo names (`ORG-ACTIONS-001..004`) | OpenTofu: Controls which repositories may execute GitHub Actions workflows. |
+| `actions_dials.sha_pinning_required` | `boolean` | `true` | `true` / `false` | OpenTofu + `validate_agent_guardrails.py`: Requires full 40-char commit SHAs on Actions. |
+| `actions_dials.artifact_retention_days` | `integer` | `14` | `7` .. `90` (`<= max_artifact_retention_days`) | REST Reconciler (`ORG-FINOPS-009`): Bounds Actions artifact/log storage spend. |
+| `actions_dials.enforce_oidc_subject_claim_template` | `boolean` | `true` | `true` / `false` | OpenTofu: Locks OIDC subject claims to `["repo", "context", "job_workflow_ref"]`. |
+| `runner_groups[]` | `array` | `[]` | `selected_repository_names` (`ORG-RUNNER-001/003`), `selected_workflows` (`ORG-RUNNER-002`) | OpenTofu: Scopes self-hosted / Larger Runners to approved repos and workflows. |
 
 ---
 
-## 3. Tier 2 & Tier 3: Repository Archetypes (`config/enterprise.yaml` & `config/orgs/<org>/repos/<domain>.yaml`)
+## 3. Tier 2 & Tier 3: Repository Archetypes, Teams & Lifecycle Dials
 
-> **Approval Requirement**: Changes to `config/orgs/<org>/repos/<domain>.yaml` are scoped to a domain/repository and can be approved by Maintainers.
+> **Approval Requirement**: Changes to `config/orgs/<org>/repos/<domain>.yaml` and `teams.yaml` can be approved by **Maintainers**.
 
-| Archetype | Default Visibility | `min_reviewers` Bound | `require_signed_commits` | `code_scanning_default_setup` | Intended Use Case |
+| Archetype | Default Visibility | `min_reviewers` Bound | `require_signed_commits` | `protect_release_tags` | `code_scanning_default_setup` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `standard-microservice` | `private` | `2` .. `5` (Default: `2`) | `false` (Optional) | `true` | Standard engineering microservices, APIs, workers, and web apps. |
-| `regulated-workload` | `private` | **`3` .. `5`** (Enforced >= 3) | **`true`** (Enforced) | `true` | High-compliance, identity, financial, payment, or OT/SCADA workloads. |
-| `shared-library` | `internal` | `2` .. `5` (Default: `2`) | `false` (Optional) | `true` | Inner-source SDKs, UI design systems, and shared libraries visible across both enterprise orgs. |
-| `sandbox` | `private` | `2` .. `5` (Default: `2`) | `false` | `false` | Non-production proofs of concept and prototypes isolated from production environments. |
+| `standard-microservice` | `private` | `2` .. `5` (Default: `2`) | `false` (Optional) | `true` | `true` |
+| `regulated-workload` | `private` | **`3` .. `5`** (Enforced >= 3) | **`true`** (Enforced) | **`true`** (Enforced) | `true` |
+| `shared-library` | `internal` | `2` .. `5` (Default: `2`) | `false` (Optional) | `true` | `true` |
+| `sandbox` | `private` | `2` .. `5` (Default: `2`) | `false` | `false` | `false` |
 
-### Per-Repository & Domain Dials (`config/orgs/<org>/repos/<domain>.yaml`)
+### Key Per-Repository & Team Catalog Dials
 
-| YAML Path | Type | Allowed Bounds | Description |
+| YAML Path | Type | Allowed Bounds | Enforcement & FinOps Notes |
 | :--- | :--- | :--- | :--- |
-| `defaults.archetype` / `repositories[].archetype` | `string` | `"standard-microservice"`, `"regulated-workload"`, `"shared-library"`, `"sandbox"` | Selects the baseline governance archetype. |
-| `defaults.team_access` / `repositories[].team_access` | `array` | `permission` in `["pull", "triage", "push", "maintain"]` | Maps organization team slugs (from `teams.yaml`) to repository permissions. |
-| `repositories[].branch_protection.min_reviewers` | `integer` | `2` .. `5` (`3` .. `5` for `regulated-workload`) | Overrides required approving reviewer count on `main`. |
-| `repositories[].merge_strategies.*` | `object` | At least 1 of `allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` = `true` | Overrides allowed PR merge methods for a specific repository. |
-| `repositories[].required_status_checks` | `array<string>` | Non-empty strings | CI status check contexts required to pass before merging to `main`. |
-| `repositories[].codeowners_teams` | `array` | Valid path (`/...`) + team slugs in `teams.yaml` | Path-scoped CODEOWNERS team review rules. |
-| `defaults.environments` / `repositories[].environments` | `array` | `prod` requires `require_approval: true` & `approver_teams` | Configures deployment environments (`dev`, `staging`, `prod`) and required reviewer teams. |
-| `repositories[].jira_autolink.project_key` | `string` | 2-10 uppercase letters/digits, begins with a letter | Opts this repository into a Jira autolink; e.g. `PPLCTNS` makes `PPLCTNS-23` link to Jira. |
-| `repositories[].jira_autolink.browse_url` | `string` | Optional HTTPS URL without query/fragment | Overrides the shared Jira browse URL prefix for this repository. |
-
-Example:
-
-```yaml
-jira_autolink:
-  project_key: PPLCTNS
-```
-
-The generated link uses `https://taswater-applications.atlassian.net/browse/PPLCTNS-<num>` by default. Jira autolinks are disabled for repositories without `jira_autolink.project_key`.
+| `repositories[].archived` | `boolean` | `true` / `false` (Default: `false`) | OpenTofu (`github_repository`): Freezes retired repos in place, halting scheduled Actions and GHAS active-committer seat consumption without deleting state. |
+| `repositories[].default_branch` | `string` | `"main"`, `"master"` | `"main"` is standard; `"master"` is allowed for legacy migrated repos (`REPO-BRANCH-WARN-001`). Rulesets bind to `~DEFAULT_BRANCH`. |
+| `repositories[].protect_release_tags` | `boolean` | `true` / `false` (`true` required on `regulated-workload`) | OpenTofu (`github_repository_ruleset.release_tags`): Protects `refs/tags/v*` from deletion and force-updates. |
+| `repositories[].artifact_retention_days` | `integer` | `7` .. `90` (`<= max_artifact_retention_days`) | REST Reconciler: Per-repository override for Actions log/artifact storage retention. |
+| `repositories[].jira_autolink.project_key` | `string` | `^[A-Z][A-Z0-9]{1,9}$` | OpenTofu (`github_repository_autolink_reference`): Links `<KEY>-<num>` references to Jira. |
+| `teams[].idp_group_id` | `string` (UUID) | Optional Entra ID Group Object ID | **Metadata & Audit Only**: Never mutated by OpenTofu; `reconcile_rest_dials.py --check` audits live `/external-groups` alignment. |
 
 ---
 
-## 4. Enterprise Defaults, Resources & FinOps Dials (`config/enterprise.yaml` & `config/orgs/<org>/org.yaml`)
+## 4. Enterprise Ceilings & FinOps Metered Spend Dials
 
 > **Approval Requirement**: Changes to `config/enterprise.yaml` or `config/orgs/<org>/org.yaml` require **Platform Admin** approval.
 
-### Enterprise Policy Ceilings (`config/enterprise.yaml` → `enterprise_defaults`)
-
-| YAML Path | Type | Default | Allowed Bounds / Guardrail | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `enterprise_defaults.actions.allowed_actions` | `string` | `"selected"` | `"selected"`, `"local_only"` | Enterprise default policy restricting reusable GitHub Actions. |
-| `enterprise_defaults.actions.runner_groups` | `array` | `[]` | `allow_public_repositories: false` (Tier 1) | Shared enterprise Actions runner groups scoped to managed organizations. |
-| `enterprise_defaults.copilot.policy_mode` | `string` | `"enabled_for_selected_orgs"` | `"disabled"`, `"enabled_for_selected_orgs"`, `"enabled_for_all_orgs"` | Controls whether organizations may opt into GitHub Copilot (`ORG-FINOPS-005`). |
-| `enterprise_defaults.copilot.public_code_suggestions` | `string` | `"block"` | `"block"`, `"allow"` | IP compliance default for public-code matching suggestions. |
-| `enterprise_defaults.codespaces.policy_mode` | `string` | `"enabled_for_selected_orgs"` | `"disabled"`, `"enabled_for_selected_orgs"` | Controls whether organizations may opt into GitHub Codespaces (`ORG-FINOPS-005`). |
-| `enterprise_defaults.codespaces.max_idle_timeout_minutes` | `integer` | `60` | `15` .. `120` (`ENT-FINOPS-001`) | Maximum idle timeout ceiling inherited by all organizations. |
-| `enterprise_defaults.codespaces.max_retention_period_days` | `integer` | `14` | `1` .. `30` (`ENT-FINOPS-001`) | Maximum retention ceiling inherited by all organizations. |
-| `enterprise_defaults.codespaces.allowed_machine_types` | `array` | `["basicLinux32gb", "standardLinux32gb"]` | Approved SKU allowlist (`ORG-FINOPS-004`) | Compute SKUs organizations are permitted to offer. |
-| `enterprise_defaults.billing.max_org_monthly_budget_usd` | `integer` | `5000` | `100` .. `50000` (`ORG-FINOPS-004`) | Upper USD ceiling for any single per-organization monthly budget entry. |
-| `enterprise_defaults.jira_autolink.browse_url` | `string` | `"https://taswater-applications.atlassian.net/browse"` | HTTPS URL without query/fragment | Shared Jira browse URL prefix; does not enable autolinks by itself. |
-
-### Per-Organization Resources & Billing Dials (`config/orgs/<org>/org.yaml`)
-
-| YAML Path | Type | Default | Guardrails Enforced | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `copilot_dials.enabled` | `boolean` | `false` | `ORG-FINOPS-002`, `ORG-FINOPS-005` | Opt-in toggle for GitHub Copilot in the organization. |
-| `copilot_dials.seat_management` | `string` | `"disabled"` | `"disabled"`, `"assign_selected"`, `"assign_all"` | Controls team-based seat allocation (`assign_selected` requires `assigned_teams`). |
-| `copilot_dials.assigned_teams` | `array` | `[]` | Valid team slugs in `teams.yaml` (`ORG-FINOPS-003`) | Governed teams granted Copilot seats. |
-| `codespaces_dials.enabled` | `boolean` | `false` | Requires capped `codespaces` budget (`ORG-FINOPS-001`) | Opt-in toggle for GitHub Codespaces in the organization. |
-| `codespaces_dials.allowed_teams` | `array` | `[]` | Valid team slugs in `teams.yaml` (`ORG-FINOPS-003`) | Governed teams allowed to create organization-billed Codespaces. |
-| `codespaces_dials.allowed_machine_types` | `array` | `["basicLinux32gb", "standardLinux32gb"]` | Subset of enterprise SKUs (`ORG-FINOPS-004`) | Permitted Codespaces machine types for this org. |
-| `billing_budgets[]` | `array` | `[]` | `product_sku` in `actions`/`codespaces`/`copilot`/`packages`; `<= max_org_monthly_budget_usd` | Per-organization metered monthly budgets with `prevent_further_usage` and `alert_recipients`. |
+| YAML Path | Type | Default / Bound | Enforcement Engine & FinOps Guardrail |
+| :--- | :--- | :--- | :--- |
+| `enterprise_defaults.actions.max_artifact_retention_days` | `integer` | `90` (`7` .. `90`) | Policy Ceiling (`ORG-FINOPS-009`, `REPO-FINOPS-001`) capping org/repo retention days. |
+| `enterprise_defaults.billing.max_org_monthly_budget_usd` | `integer` | `5000` (`100` .. `50000`) | Policy Ceiling (`ORG-FINOPS-004`) capping any single monthly SKU budget entry. |
+| `copilot_dials.inactive_seat_reclamation_days` | `integer` | `30` (`14` .. `90`) | REST Reconciler: Flags/reclaims direct Copilot seats idle beyond threshold. |
+| `codespaces_dials.*` | `object` | `enabled: false`, `30m` idle, `14d` retention | Policy (`ORG-FINOPS-001`, `ORG-FINOPS-008`) + REST Reconciler: Requires capped `codespaces` budget when enabled. |
+| `billing_budgets[]` | `array` | Required for `"actions"` when Actions active (`ORG-FINOPS-007`); unique `product_sku` (`ORG-FINOPS-006`) | REST Reconciler (`Enhanced Billing API`): Governs `actions`, `codespaces`, `copilot`, `copilot_premium_requests`, `packages`, and `git_lfs` with `prevent_further_usage`. |

@@ -16,7 +16,7 @@ locals {
           var_name  = var_name
           var_value = var_value
         }
-      ]
+      ] if !try(repo.archived, false)
     ]) : item.key => item
   }
 }

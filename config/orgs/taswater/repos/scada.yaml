@@ -5,7 +5,7 @@ domain:
   description: Repositories aligned to the Scada domain in taswater.
   organization: taswater
 defaults:
-  archetype: shared-library
+  archetype: regulated-workload
   topics:
   - scada
   - taswater
@@ -27,3 +27,4 @@ defaults:
 repositories:
 - name: test
   description: Repository test
+  default_branch: master

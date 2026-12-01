@@ -28,3 +28,4 @@ repositories:
 - name: OGP-IntegrationAndReporting
   description: scripts for Integration & Reporting system updates for One Gentrack
     Project
+  default_branch: master

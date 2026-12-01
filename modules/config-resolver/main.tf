@@ -64,7 +64,22 @@ locals {
           local.archetypes[coalesce(try(repo.archetype, null), try(domain_doc.defaults.archetype, null), local.org_raw.organization.default_archetype)].visibility
         )
 
-        # Default branch (Tier 2 standardized to 'main')
+        # Lifecycle archival toggle (stops GHAS active-committer billing & Actions crons)
+        archived = try(tobool(repo.archived), false)
+
+        # Release tag protection (`refs/tags/v*`): Repo override -> Archetype baseline
+        protect_release_tags = coalesce(
+          try(repo.protect_release_tags, null),
+          try(local.archetypes[coalesce(try(repo.archetype, null), try(domain_doc.defaults.archetype, null), local.org_raw.organization.default_archetype)].protect_release_tags, true)
+        )
+
+        # Actions artifact & log retention days: Repo override -> Org default
+        artifact_retention_days = coalesce(
+          try(repo.artifact_retention_days, null),
+          try(local.org_raw.actions_dials.artifact_retention_days, 14)
+        )
+
+        # Default branch ('main' standard; 'master' allowed for legacy migrated repos)
         default_branch = coalesce(
           try(repo.default_branch, null),
           try(local.org_raw.repository_defaults.default_branch, "main")

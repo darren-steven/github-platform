@@ -5,7 +5,7 @@ domain:
   description: Repositories aligned to the Finance domain in taswater.
   organization: taswater
 defaults:
-  archetype: shared-library
+  archetype: regulated-workload
   topics:
   - finance
   - taswater
@@ -27,3 +27,4 @@ defaults:
 repositories:
 - name: finance-mx-sapi-v1
   description: Maximo system API for sending projects, vendors, gl components to Maximo
+  default_branch: master

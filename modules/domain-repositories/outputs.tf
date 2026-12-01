@@ -15,11 +15,12 @@ output "repository_ids_by_name" {
 output "resource_counts" {
   description = "Summary counts of managed repository resources."
   value = {
-    repositories        = length(github_repository.this)
-    rulesets            = length(github_repository_ruleset.default_branch)
-    team_access_links   = length(github_team_repository.this)
-    environments        = length(github_repository_environment.this)
-    actions_variables   = length(github_actions_variable.this)
-    jira_autolinks      = length(github_repository_autolink_reference.jira)
+    repositories         = length(github_repository.this)
+    rulesets             = length(github_repository_ruleset.default_branch)
+    release_tag_rulesets = length(github_repository_ruleset.release_tags)
+    team_access_links    = length(github_team_repository.this)
+    environments         = length(github_repository_environment.this)
+    actions_variables    = length(github_actions_variable.this)
+    jira_autolinks       = length(github_repository_autolink_reference.jira)
   }
 }

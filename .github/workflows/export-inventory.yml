@@ -38,7 +38,7 @@ jobs:
       org_slug: ${{ steps.normalize.outputs.org_slug }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Normalize Organization Slug (Lowercase for Cross-Platform Safety)
         id: normalize
@@ -55,7 +55,7 @@ jobs:
           echo "Normalized organization slug: ${ORG_SLUG}"
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with:
           python-version: "3.12"
 
@@ -63,13 +63,13 @@ jobs:
         run: pip install pyyaml
 
       - name: Setup OpenTofu
-        uses: opentofu/setup-opentofu@v1
+        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
         with:
           tofu_version: "1.8.2"
 
       - name: Create GitHub App installation token
         id: github-app-token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@df432ceedc7162793a195dd1713ff69aefc7379e # v2.0.6
         with:
           app-id: ${{ secrets.GH_APP_ID }}
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
@@ -104,7 +104,7 @@ jobs:
         run: ./scripts/validate.sh
 
       - name: Upload Exported Inventory Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2b6cb776c53e # v4.4.3
         with:
           name: github-inventory-${{ env.ORG_SLUG }}
           retention-days: 14
@@ -150,18 +150,18 @@ jobs:
       ORG_SLUG: ${{ needs.export-inventory.outputs.org_slug }}
     steps:
       - name: Checkout Branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.ref_name }}
 
       - name: Download Exported Artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
         with:
           name: github-inventory-${{ env.ORG_SLUG }}
           path: .
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with:
           python-version: "3.12"
 

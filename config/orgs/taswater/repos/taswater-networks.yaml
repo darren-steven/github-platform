@@ -27,13 +27,16 @@ defaults:
 repositories:
 - name: CiscoWhisper-SSH
   description: Python Program to ssh into cisco devices
+  default_branch: master
 - name: Dougs809
   description: Dougs Notes for Cisco IR809 router configs
   archetype: standard-microservice
+  default_branch: master
 - name: RouterScripts
   description: This is the collection of EEM scripts for the Network team to manage
     IR809 routers
   archetype: standard-microservice
+  default_branch: master
 - name: TW-NetworkTeam
   description: Dougs Test Repo
   team_access:
@@ -41,7 +44,9 @@ repositories:
     permission: push
   - team: taswater-networks
     permission: maintain
+  default_branch: master
 - name: TW-Router-Configurations
   description: This is the TasWater router configurations repository
+  default_branch: master
 - name: TW-Switch-Configurations
   description: This is the TasWater switch configurations repository

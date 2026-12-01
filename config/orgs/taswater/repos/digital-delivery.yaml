@@ -27,12 +27,16 @@ defaults:
 repositories:
 - name: api-address-v1
   description: Address validation and search. Postal and Property.
+  default_branch: master
 - name: api-banking-v1
   description: Banking api
+  default_branch: master
 - name: api-gentrack-customer-v1
   description: Gentrack api for customer entity
+  default_branch: master
 - name: api-inventory-v1
   description: Repository api-inventory-v1
+  default_branch: master
 - name: api-keep-alive-v1
   description: Keep Alive API for Tunnel Liveness Checks
   archetype: standard-microservice
@@ -41,6 +45,7 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: api-locations-v1
   description: location API
   archetype: standard-microservice
@@ -49,6 +54,7 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: api-logging-v1
   description: Mulesoft logging api
   team_access:
@@ -56,8 +62,10 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: api-procurement-v1
   description: Procurement api
+  default_branch: master
 - name: api-reference-data-v1
   description: Reference Data API for Retrieving Reference Data Sets
   archetype: standard-microservice
@@ -66,6 +74,7 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: api-sessions-v1
   description: Sessions API for handling authentication and session tokens
   archetype: standard-microservice
@@ -74,11 +83,14 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: api-something-v1
   description: Repository api-something-v1
   archetype: standard-microservice
+  default_branch: master
 - name: api-template-v1
   description: Template api for our CI/CD environment
+  default_branch: master
 - name: api-work-orders-v1
   description: Work Order API for Operations on Work Orders
   archetype: standard-microservice
@@ -87,6 +99,7 @@ repositories:
     permission: maintain
   - team: h2go
     permission: push
+  default_branch: master
 - name: azure-templates
   description: Repository azure-templates
   team_access:
@@ -101,5 +114,7 @@ repositories:
   archetype: standard-microservice
 - name: common-lib
   description: This is the common library for Jenkins
+  default_branch: master
 - name: jenkins-seed
   description: Repository jenkins-seed
+  default_branch: master

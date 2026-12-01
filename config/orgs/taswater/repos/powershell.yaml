@@ -27,3 +27,4 @@ defaults:
 repositories:
 - name: PI-TaKaDu-Integration
   description: Repository for all TaKaDu integration related code
+  default_branch: master

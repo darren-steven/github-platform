@@ -38,6 +38,11 @@
         "web_commit_signoff_required"
       ],
       "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Numeric GitHub Organization ID used for importing github_organization_settings."
+        },
         "slug": {
           "type": "string"
         },

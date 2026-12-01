@@ -6,7 +6,7 @@ This file scopes AI assistant behavior when reading, authoring, or refactoring H
 
 1. **Never Weaken Tier 1 Baselines in HCL**:
    - `github_repository.visibility` must NEVER allow `"public"`.
-   - `github_repository.archive_on_destroy` must remain `true` so removing a repository from YAML archives rather than permanently deleting it.
+   - `github_repository.archive_on_destroy` must remain `true` and `lifecycle { prevent_destroy = true }` must remain enabled on repositories, teams, and organization/enterprise baseline singletons so accidental removal cannot destroy or lock out resources.
    - `github_team_repository.permission` must NEVER allow `"admin"`.
    - `github_organization_settings.members_can_create_public_repositories` must remain `false`.
    - `github_actions_organization_permissions.default_workflow_permissions` must remain `"read"`, and `can_approve_pull_request_reviews` must remain `false`.

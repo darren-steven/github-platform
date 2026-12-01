@@ -39,8 +39,13 @@ resource "github_repository" "this" {
     }
   }
 
-  # Tier 1 Safety Net: Removing a repository from YAML archives it rather than deleting it
+  # Tier 1 Safety Net: Removing a repository from YAML archives it rather than deleting it,
+  # and prevent_destroy blocks accidental destruction unless explicitly detached via removed {}.
   archive_on_destroy = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------

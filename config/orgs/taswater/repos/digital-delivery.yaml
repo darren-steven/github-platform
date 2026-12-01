@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: digital-delivery
     permission: maintain
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - digital-delivery
 repositories:
 - name: api-address-v1
   description: Address validation and search. Postal and Property.

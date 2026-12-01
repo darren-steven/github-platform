@@ -39,6 +39,29 @@ def hcl_quote(value: str) -> str:
     return f'"{escaped}"'
 
 
+def org_settings_import_blocks(org_summary: dict | None, org_slug: str) -> list[str]:
+    """Return an import block for `github_organization_settings.this` when numeric org ID is known."""
+    org_id = (org_summary or {}).get("id") if isinstance(org_summary, dict) else None
+    if isinstance(org_id, int) and not isinstance(org_id, bool) and org_id > 0:
+        return [
+            "import {",
+            "  to = module.org_baseline.github_organization_settings.this",
+            f"  id = {hcl_quote(str(org_id))}",
+            "}",
+            "",
+        ]
+    return [
+        "# Note: `github_organization_settings.this` requires the numeric GitHub",
+        "# organization ID for import. Once obtained (`gh api orgs/" + org_slug + " --jq .id`),",
+        "# uncomment the block below to diff organization profile/security dials in-place:",
+        "# import {",
+        "#   to = module.org_baseline.github_organization_settings.this",
+        '#   id = "<NUMERIC_ORG_ID>"',
+        "# }",
+        "",
+    ]
+
+
 def jira_autolink_import_blocks(repo_name: str, jira_config: dict, live_autolinks: list | None) -> list:
     """Return an import block when the configured Jira prefix already exists live."""
     if not jira_config:
@@ -140,14 +163,7 @@ def generate_imports(org_slug: str) -> int:
         f"  id = {hcl_quote(org_slug)}",
         "}",
         "",
-        "# Note: `github_organization_settings.this` requires the numeric GitHub",
-        "# organization ID for import. Once obtained (`gh api orgs/" + org_slug + " --jq .id`),",
-        "# uncomment the block below to diff organization profile/security dials in-place:",
-        "# import {",
-        "#   to = module.org_baseline.github_organization_settings.this",
-        '#   id = "<NUMERIC_ORG_ID>"',
-        "# }",
-        "",
+        *org_settings_import_blocks(inventory.get("organization"), org_slug),
         "# -----------------------------------------------------------------------------",
         "# GitHub Teams (Root & Child)",
         "# -----------------------------------------------------------------------------",

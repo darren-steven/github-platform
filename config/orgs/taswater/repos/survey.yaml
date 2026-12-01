@@ -12,18 +12,6 @@ defaults:
   team_access:
   - team: bsa
     permission: maintain
-  environments:
-  - name: dev
-    description: Development environment
-    require_approval: false
-  - name: staging
-    description: Staging environment
-    require_approval: false
-  - name: prod
-    description: Production environment
-    require_approval: true
-    approver_teams:
-    - bsa
 repositories:
 - name: Survey-ASDS_CADtoGIS_Translator
   description: FME workbenches, lookup tables, and auxiliary files for the CAD to

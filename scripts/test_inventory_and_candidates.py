@@ -367,6 +367,7 @@ def test_exporter_handles_400_on_external_groups():
         def get_json(self, path, params=None, allow_404=False):
             if path == "/orgs/TasWater":
                 return {
+                    "id": 17115435,
                     "login": "TasWater",
                     "name": "TasWater",
                     "description": "TasWater GitHub Organization",
@@ -418,6 +419,7 @@ def test_exporter_handles_400_on_external_groups():
     snap = exp.export_organization_inventory(
         MockClient(), "TasWater", progress_callback=progress_messages.append
     )
+    assert snap["organization"]["id"] == 17115435
     assert snap["organization"]["slug"] == "taswater", f"Expected lowercase slug 'taswater', got {snap['organization']['slug']}"
     assert snap["teams"][0]["slug"] == "platform-admins"
     assert snap["repositories"][0]["topics"] == ["iac"]
@@ -447,6 +449,14 @@ def test_jira_autolink_import_blocks():
         None,
         repo["autolinks"],
     )
+
+    org_blocks = "\n".join(gen_imports.org_settings_import_blocks({"id": 17115435}, "taswater"))
+    assert "to = module.org_baseline.github_organization_settings.this" in org_blocks
+    assert 'id = "17115435"' in org_blocks
+    assert not org_blocks.lstrip().startswith("#")
+
+    fallback_blocks = "\n".join(gen_imports.org_settings_import_blocks({}, "taswater"))
+    assert "# import {" in fallback_blocks
 
 
 def test_jira_autolink_config_validation():

@@ -16,4 +16,4 @@ export GITHUB_TOKEN="$(gh auth token)"
 ./scripts/tofu-plan.sh enterprise
 ```
 
-> **Note**: Phase 1 uses local state (`backend "local"`) and manages native `integrations/github` enterprise resources (`data.github_enterprise`, `github_enterprise_actions_runner_group`). REST API enforcement for enterprise Copilot/Codespaces policies and per-organization billing budgets will be wired in a follow-up `modules/github-api-bridge/` pass.
+> **Note**: Phase 1 uses local state (`backend "local"`) and manages native `integrations/github` enterprise resources (`data.github_enterprise`, `github_enterprise_actions_permissions`, `github_enterprise_actions_workflow_permissions`, `github_enterprise_security_analysis_settings`, `github_enterprise_actions_runner_group`). For Phase 2 remote-state cutover and gated execution via `cd-apply.yml` (`stack: enterprise`, `apply-enterprise` approval gate), see [`docs/apply-rollout-guide.md`](../../docs/apply-rollout-guide.md).

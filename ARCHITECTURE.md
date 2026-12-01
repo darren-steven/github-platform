@@ -24,7 +24,7 @@ To keep day-to-day repository configuration concise and easy to navigate, settin
           ▼
 3. Domain Defaults (config/orgs/<org>/repos/<domain>.yaml -> defaults)
    Sets the default archetype, default team_access matrix, default topics,
-   and standard dev/staging/prod environments for all 5–15 repos in that domain.
+   and optional deployment environments for repos in that domain.
           │
           ▼
 4. Individual Repository Definition (config/orgs/<org>/repos/<domain>.yaml -> repositories[*])
@@ -79,5 +79,6 @@ Validated YAML configurations in `config/` are consumed by a modular OpenTofu (`
 - **`modules/config-resolver/`**: Pure-HCL transformation layer that decodes `enterprise.yaml`, `org.yaml`, `teams.yaml`, and `repos/*.yaml` and merges the 4-layer inheritance hierarchy.
 - **`modules/org-baseline/`**: Manages `github_organization_settings`, `github_actions_organization_permissions`, `github_actions_organization_workflow_permissions`, and `github_actions_runner_group`.
 - **`modules/teams/`**: Manages centralized `github_team` resources in two ordered passes (root teams → child teams) and optional explicit memberships.
-- **`modules/domain-repositories/`**: Manages `github_repository` (`archive_on_destroy = true`), modern `github_repository_ruleset` (`~DEFAULT_BRANCH`), `github_team_repository`, `github_repository_environment`, and `github_actions_variable`.
-- **Config-Driven Alignment (`scripts/generate_imports.py` + `scripts/tofu-plan.sh`)**: Generates native `import {}` blocks from `inventory/<org>.inventory.json` so read-only `tofu plan` runs display exact in-place diffs (`~`) against live GitHub during Phase 1 alignment.
+- **`modules/domain-repositories/`**: Manages `github_repository` (`archive_on_destroy = true`, `prevent_destroy = true`), modern `github_repository_ruleset` (`~DEFAULT_BRANCH`), `github_team_repository`, `github_repository_environment`, and `github_actions_variable`.
+- **Config-Driven Alignment (`scripts/generate_imports.py` + `scripts/tofu-plan.sh`)**: Generates native `import {}` blocks from `inventory/<org>.inventory.json` (including numeric `organization.id` for `github_organization_settings`) so read-only `tofu plan` runs display exact in-place diffs (`~`) against live GitHub.
+- **Plan Safety Firewall & Targeted Wave Apply (`policies/terraform_plan_guardrails.rego` + `scripts/validate_tfplan.py` + `.github/workflows/cd-apply.yml`)**: Blocks destructive deletes/replacements (`[PLAN-SAFE-001]`), control-plane self-lockouts (`[PLAN-SAFE-002]`), and single-apply blast radii exceeding `25` resources (`[PLAN-SAFE-004]`), guiding large initial rollouts through staged `-target` waves documented in [`docs/apply-rollout-guide.md`](./docs/apply-rollout-guide.md).

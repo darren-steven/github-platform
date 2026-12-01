@@ -22,7 +22,7 @@ GitHub numeric ID for use by organization-level GitHub Actions settings.
 ## Tier 1 Safeguards Enforced in HCL
 
 - **No Public Repositories**: Variable validation blocks `visibility == "public"`.
-- **Safe Destruction (`archive_on_destroy = true`)**: Removing a repository from YAML archives it instead of permanently deleting it.
+- **Safe Destruction (`archive_on_destroy = true` + `prevent_destroy = true`)**: `github_repository` blocks accidental destruction in OpenTofu plans and archives rather than permanently deleting if explicitly detached (`removed {}`). To retire a repo safely in YAML, set `archived: true`.
 - **No Team Admin Access**: Variable validation blocks `permission == "admin"` in `team_access`.
 - **Mandatory PR Review Controls**: Rulesets enforce `dismiss_stale_reviews_on_push = true`, `require_last_push_approval = true`, `deletion = true`, `non_fast_forward = true`, and `required_approving_review_count >= 2` (`>= 3` for `regulated-workload`).
 

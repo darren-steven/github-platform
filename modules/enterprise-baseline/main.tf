@@ -29,12 +29,20 @@ resource "github_enterprise_actions_permissions" "this" {
       verified_allowed     = true
     }
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "github_enterprise_actions_workflow_permissions" "this" {
   enterprise_slug                  = data.github_enterprise.this.slug
   default_workflow_permissions     = "read"
   can_approve_pull_request_reviews = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------
@@ -46,6 +54,10 @@ resource "github_enterprise_security_analysis_settings" "this" {
   secret_scanning_enabled_for_new_repositories                 = true
   secret_scanning_push_protection_enabled_for_new_repositories = true
   secret_scanning_validity_checks_enabled                      = try(local.security_settings.secret_scanning_validity_checks_enabled, true)
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------

@@ -45,3 +45,15 @@ When a user reviews a diff and wants to align the YAML config before applying:
    - **Intentional Baseline Enforcement** (Tier 1/2 guardrail bringing a drifted repo up to standard — keep YAML as-is), or
    - **Legitimate Domain/Repo Tuning** (adjust a bounded Tier 2 dial in YAML within schema limits).
 4. After any YAML edit, run `./scripts/validate.sh` (and `python3 scripts/generate_imports.py --org <org>` if teams or repos were added/renamed), then re-run `./scripts/tofu-plan.sh <org>`.
+
+---
+
+## 4. Plan Safety Firewall & Targeted Wave Rollout (`validate_tfplan.py` & `cd-apply.yml`)
+
+Every JSON plan (`tofu show -json`) is checked against [`policies/terraform_plan_guardrails.rego`](../../../policies/terraform_plan_guardrails.rego) and [`scripts/validate_tfplan.py`](../../../scripts/validate_tfplan.py):
+
+- **`[PLAN-SAFE-001..003]` (Always Blocking)**: Blocks any `delete` or replace (`-/+`) of repositories, teams, memberships, or org/enterprise settings (`001`), blocks `platform-github` archival or disabling org Actions (`002`), and blocks Tier 1 public/admin violations (`003`). Note that `removed { lifecycle { destroy = false } }` emits `["forget"]` and is permitted for safe state detachment.
+- **`[PLAN-SAFE-004]` / `[PLAN-WARN-002]` (25-Resource Blast-Radius Ceiling)**:
+  - Read-only PR runs (`ci-validate-plan.yml`, `--mode plan`) emit `[PLAN-WARN-002]` without failing the PR when mutations exceed `25`.
+  - Live applies (`cd-apply.yml`, `--mode apply`) block when mutations exceed `25`.
+- **Coaching Large / Initial Rollouts**: When a plan exceeds `25` mutating resources, guide Platform Admins to [`docs/apply-rollout-guide.md`](../../../docs/apply-rollout-guide.md) to execute [`cd-apply.yml`](../../../.github/workflows/cd-apply.yml) in **targeted `-target` waves** (`module.teams` → canary `platform-github` & `module.org_baseline` → `module.repositories.github_repository.this` & `github_team_repository.this` → `github_repository_ruleset.default_branch` & full stack) rather than a single big-bang apply.

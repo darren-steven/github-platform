@@ -4,9 +4,9 @@ This file scopes AI assistant behavior when working inside `environments/`. It e
 
 ## Non-Negotiable Rules for `environments/`
 
-1. **Phase 1 Is Strictly Plan-Only**:
-   - Do **not** run `tofu apply` or `tofu destroy` during Phase 1 alignment unless the user explicitly transitions to Phase 2 and confirms the blast radius.
-   - Always invoke `./scripts/tofu-plan.sh <org>` (which runs `./scripts/validate.sh` first) rather than raw `tofu` commands.
+1. **Phase 1 Is Plan-Only; Phase 2 Uses Gated CI Apply Waves**:
+   - Do **not** run local `tofu apply` or `tofu destroy`. Production applies run through [`.github/workflows/cd-apply.yml`](../.github/workflows/cd-apply.yml) after remote state is enabled, verified by [`scripts/validate_tfplan.py`](../scripts/validate_tfplan.py), and approved in `apply-taswater` / `apply-enterprise` (see [`docs/apply-rollout-guide.md`](../docs/apply-rollout-guide.md)).
+   - Locally, always invoke `./scripts/tofu-plan.sh <org>` (which runs `./scripts/validate.sh` first) rather than raw `tofu` commands.
 2. **Zero Secrets & Zero State Files in Git**:
    - Never commit `*.tfstate`, `*.tfstate.*`, `*.tfvars`, `tfplan`, or hardcoded GitHub tokens.
    - Authentication must use `GITHUB_TOKEN` injected in shell memory (e.g., via `gh auth token`).

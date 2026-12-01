@@ -344,6 +344,8 @@ def export_organization_inventory(client, org_slug, progress_callback=None):
         "web_commit_signoff_required": bool(org_raw.get("web_commit_signoff_required", False)),
         "outside_collaborators_count": len(outside_collabs) if isinstance(outside_collabs, list) else 0,
     }
+    if isinstance(org_raw.get("id"), int) and not isinstance(org_raw.get("id"), bool):
+        org_summary["id"] = int(org_raw["id"])
     if isinstance(org_retention, dict) and isinstance(org_retention.get("days"), int):
         org_summary["artifact_retention_days"] = int(org_retention["days"])
     for opt_bool in (

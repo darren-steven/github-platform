@@ -15,8 +15,10 @@ This directory contains the local validation harness, GitHub REST API inventory 
 | [`generate_imports.py`](./generate_imports.py) | Generates config-driven OpenTofu 1.8 `import {}` blocks (`environments/<org>/imports.tf`) for teams, repos, Dependabot, team access, and Jira autolinks. | `python3 scripts/generate_imports.py --org taswater` |
 | [`reconcile_rest_dials.py`](./reconcile_rest_dials.py) | Audits (`--check`) or enforces (`--apply`) REST-only security & FinOps dials (org locks, Actions artifact retention, Enhanced Billing budgets, Copilot idle seats, Codespaces policies, CodeQL default setup, and metadata-only `idp_group_id` / outside-collaborator checks). | `python3 scripts/reconcile_rest_dials.py --org taswater --check` |
 | [`tofu-plan.sh`](./tofu-plan.sh) | Safe read-only local wrapper (`validate.sh` → `tofu init` → `tofu plan`) using an in-memory `GITHUB_TOKEN`. | `./scripts/tofu-plan.sh taswater` |
+| [`validate_tfplan.py`](./validate_tfplan.py) | Evaluates `tofu show -json` plan files against `policies/terraform_plan_guardrails.rego` zero-destroy, self-lockout, Tier 1, and blast-radius guardrails before `tofu apply`. | `python3 scripts/validate_tfplan.py tfplan.json` |
 | [`test_inventory_and_candidates.py`](./test_inventory_and_candidates.py) | Offline regression test suite covering extraction, domain deduction, Jira autolinks, progress logging, and path case-collision detection. | Called by `validate.sh` |
 | [`test_reconcile_rest_dials.py`](./test_reconcile_rest_dials.py) | Offline unit test suite verifying `--check` drift detection, `--apply` REST mutations, archived-repo skipping, and metadata-only `idp_group_id` non-mutation. | Called by `validate.sh` |
+| [`test_validate_tfplan.py`](./test_validate_tfplan.py) | Offline unit test suite verifying zero-destroy/zero-replace blocking, `platform-github` self-lockout checks, Tier 1 post-plan checks, and blast-radius ceilings. | Called by `validate.sh` |
 
 ## Cross-Platform Path Rule (Windows / macOS / Linux)
 

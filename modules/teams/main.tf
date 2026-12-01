@@ -46,6 +46,10 @@ resource "github_team" "root" {
   name        = each.value.name
   description = each.value.description
   privacy     = "closed"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------
@@ -58,6 +62,10 @@ resource "github_team" "child" {
   description    = each.value.description
   privacy        = "closed"
   parent_team_id = github_team.root[each.value.parent_team].id
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 locals {

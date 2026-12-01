@@ -96,4 +96,5 @@ variable "org" {
 variable "repository_ids_by_name" {
   description = "Map of stack-managed repository names to GitHub numeric repository IDs."
   type        = map(number)
+  default     = {}
 }

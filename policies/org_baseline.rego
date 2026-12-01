@@ -135,3 +135,11 @@ deny contains msg if {
 	count(input.actions_dials.enabled_repository_names) > 0
 	msg := "[ORG-ACTIONS-002] actions_dials.enabled_repository_names must be empty unless enabled_repositories is 'selected'."
 }
+
+deny contains msg if {
+	input.organization
+	names := input.actions_dials.enabled_repository_names
+	unique_names := {name | some name in names}
+	count(names) != count(unique_names)
+	msg := "[ORG-ACTIONS-003] actions_dials.enabled_repository_names must not contain duplicate names."
+}

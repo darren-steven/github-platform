@@ -33,7 +33,7 @@ resource "github_organization_settings" "this" {
 # Source: config/orgs/<org>/org.yaml -> actions_dials
 # -----------------------------------------------------------------------------
 resource "github_actions_organization_permissions" "this" {
-  allowed_actions      = var.org.actions_dials.allowed_actions
+  allowed_actions      = var.org.actions_dials.enabled_repositories == "none" ? null : var.org.actions_dials.allowed_actions
   enabled_repositories = var.org.actions_dials.enabled_repositories
   sha_pinning_required = var.org.actions_dials.sha_pinning_required
 
@@ -48,7 +48,7 @@ resource "github_actions_organization_permissions" "this" {
   }
 
   dynamic "allowed_actions_config" {
-    for_each = var.org.actions_dials.allowed_actions == "selected" ? [1] : []
+    for_each = var.org.actions_dials.enabled_repositories != "none" && var.org.actions_dials.allowed_actions == "selected" ? [1] : []
     content {
       github_owned_allowed = var.org.actions_dials.allow_github_owned_actions
       verified_allowed     = var.org.actions_dials.allow_verified_creator_actions

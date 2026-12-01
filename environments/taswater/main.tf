@@ -19,8 +19,8 @@ module "config" {
 module "org_baseline" {
   source = "../../modules/org-baseline"
 
-  enterprise            = module.config.enterprise
-  org                   = module.config.org
+  enterprise             = module.config.enterprise
+  org                    = module.config.org
   repository_ids_by_name = module.repositories.repository_ids_by_name
 }
 

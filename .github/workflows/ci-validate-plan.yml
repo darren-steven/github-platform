@@ -27,7 +27,7 @@ jobs:
         run: pip install pyyaml
 
       - name: Setup OpenTofu
-        uses: opentofu/setup-opentofu@592200be64303d8d641ef19e4878a28796541fba # v1.0.5
+        uses: opentofu/setup-opentofu@v1.0.5 # v1.0.5
         with:
           tofu_version: "1.8.2"
 
@@ -74,7 +74,7 @@ jobs:
         run: python3 scripts/reconcile_rest_dials.py --org taswater --check
 
       - name: Setup OpenTofu
-        uses: opentofu/setup-opentofu@592200be64303d8d641ef19e4878a28796541fba # v1.0.5
+        uses: opentofu/setup-opentofu@v1.0.5 # v1.0.5
         with:
           tofu_version: "1.8.2"
 

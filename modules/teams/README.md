@@ -14,8 +14,8 @@ Both maps are merged and exposed as unified outputs (`team_ids_by_slug` and `tea
 
 | Resource | YAML Source | Notes |
 | :--- | :--- | :--- |
-| `github_team.root` | `teams.yaml` → `teams[*]` (no `parent_team`) | Enforces `privacy = "closed"`. |
-| `github_team.child` | `teams.yaml` → `teams[*]` (with `parent_team`) | Enforces `privacy = "closed"`. |
+| `github_team.root` | `teams.yaml` → `teams[*]` (no `parent_team`) | Enforces `privacy = "closed"` and `prevent_destroy = true`. |
+| `github_team.child` | `teams.yaml` → `teams[*]` (with `parent_team`) | Enforces `privacy = "closed"` and `prevent_destroy = true`. |
 | `github_team_membership.this` | `teams.yaml` → `maintainers`, `members` | Only created when explicit usernames are listed (IdP-synced teams leave these empty). |
 
 ## Identity Provider Metadata (`idp_group_id`)

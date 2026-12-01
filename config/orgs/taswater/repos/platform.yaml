@@ -46,3 +46,16 @@ repositories:
     delete_branch_on_merge: true
   jira_autolink:
     project_key: PPLCTNS
+  environments:
+  - name: apply-taswater
+    description: Protected approval gate for taswater OpenTofu and REST governance applies
+    require_approval: true
+    approver_teams:
+    - platform-admins
+    deployment_branch_policy: protected_branches
+  - name: apply-enterprise
+    description: Protected approval gate for TasWater GitHub Enterprise baseline applies
+    require_approval: true
+    approver_teams:
+    - platform-admins
+    deployment_branch_policy: protected_branches

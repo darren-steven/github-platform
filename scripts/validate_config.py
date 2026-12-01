@@ -136,6 +136,15 @@ def validate_actions_repository_selection(actions_dials, file_label, managed_rep
                     messages.append(
                         f"[ORG-ACTIONS-004] {file_label}: actions_dials.enabled_repository_names references '{name}', which is not managed by this organization stack."
                     )
+            if "platform-github" in managed_repositories:
+                if mode == "none":
+                    messages.append(
+                        f"[ORG-ACTIONS-005] {file_label}: actions_dials.enabled_repositories cannot be 'none' in the organization hosting 'platform-github' (self-lockout protection)."
+                    )
+                elif mode == "selected" and "platform-github" not in repository_names:
+                    messages.append(
+                        f"[ORG-ACTIONS-005] {file_label}: actions_dials.enabled_repository_names must retain 'platform-github' so the IaC control-plane workflows remain operational."
+                    )
     return messages
 
 

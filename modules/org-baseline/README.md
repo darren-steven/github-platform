@@ -6,9 +6,9 @@ Applies organization-wide security baselines, GitHub Actions governance policies
 
 | Resource | YAML Source | Tier 1 Safeguards |
 | :--- | :--- | :--- |
-| `github_organization_settings.this` | `org.yaml` → `organization`, `security_dials`; `enterprise.yaml` → `security_settings` | Hardcodes `members_can_create_public_repositories = false` and `members_can_create_public_pages = false`; wires GHAS, Dependency Graph, Dependabot security updates, and private Pages dials. |
-| `github_actions_organization_permissions.this` | `org.yaml` → `actions_dials` | Restricts allowed Actions (`patterns_allowed`), SHA pinning, and repository allowlists. |
-| `github_actions_organization_workflow_permissions.this` | `org.yaml` → `actions_dials` | Hardcodes `default_workflow_permissions = "read"` and `can_approve_pull_request_reviews = false`. |
+| `github_organization_settings.this` | `org.yaml` → `organization`, `security_dials`; `enterprise.yaml` → `security_settings` | Hardcodes `members_can_create_public_repositories = false`, `members_can_create_public_pages = false`, and `prevent_destroy = true`; wires GHAS, Dependency Graph, Dependabot security updates, and private Pages dials. |
+| `github_actions_organization_permissions.this` | `org.yaml` → `actions_dials` | Restricts allowed Actions (`patterns_allowed`), SHA pinning, repository allowlists, and `prevent_destroy = true`. |
+| `github_actions_organization_workflow_permissions.this` | `org.yaml` → `actions_dials` | Hardcodes `default_workflow_permissions = "read"`, `can_approve_pull_request_reviews = false`, and `prevent_destroy = true`. |
 | `github_actions_organization_oidc_subject_claim_customization_template.this` | `org.yaml` → `actions_dials.enforce_oidc_subject_claim_template` | Locks OIDC claims to `["repo", "context", "job_workflow_ref"]` to prevent cloud federation spoofing. |
 | `github_actions_runner_group.this` | `org.yaml` → `runner_groups[*]` | Hardcodes `allows_public_repositories = false` and wires `selected_repository_ids` + `restricted_to_workflows`. |
 

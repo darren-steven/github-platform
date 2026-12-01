@@ -49,6 +49,10 @@ FORBIDDEN_HCL_PATTERNS = [
         re.compile(r"prevent_self_review\s*=\s*false"),
         "Tier 1 Violation: prevent_self_review must not be hardcoded to false on approval-gated environments.",
     ),
+    (
+        re.compile(r"prevent_destroy\s*=\s*false"),
+        "Tier 1 Violation: prevent_destroy = false is forbidden on protected HCL resources.",
+    ),
 ]
 
 
@@ -75,7 +79,7 @@ def main() -> int:
             if pattern.search(code_text):
                 errors.append(f"{tf_path}: {message}")
 
-    # Ensure github_repository retains archive_on_destroy = true
+    # Ensure github_repository retains archive_on_destroy = true and prevent_destroy = true
     repo_main = Path("modules/domain-repositories/main.tf")
     if repo_main.is_file():
         repo_text = repo_main.read_text(encoding="utf-8")
@@ -83,6 +87,24 @@ def main() -> int:
             errors.append(
                 "modules/domain-repositories/main.tf: github_repository must explicitly set archive_on_destroy = true."
             )
+        if not re.search(r"prevent_destroy\s*=\s*true", repo_text):
+            errors.append(
+                "modules/domain-repositories/main.tf: github_repository must explicitly set lifecycle { prevent_destroy = true }."
+            )
+
+    # Ensure core team, organization, and enterprise baseline resources enforce prevent_destroy = true
+    for protected_hcl in (
+        "modules/teams/main.tf",
+        "modules/org-baseline/main.tf",
+        "modules/enterprise-baseline/main.tf",
+    ):
+        protected_path = Path(protected_hcl)
+        if protected_path.is_file():
+            protected_text = protected_path.read_text(encoding="utf-8")
+            if not re.search(r"prevent_destroy\s*=\s*true", protected_text):
+                errors.append(
+                    f"{protected_hcl}: core governance resources must include lifecycle {{ prevent_destroy = true }}."
+                )
 
     # Ensure github_repository_environment enforces prevent_self_review when require_approval is true
     repo_envs = Path("modules/domain-repositories/environments.tf")

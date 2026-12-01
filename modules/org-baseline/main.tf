@@ -32,6 +32,10 @@ resource "github_organization_settings" "this" {
   advanced_security_enabled_for_new_repositories               = var.org.security_dials.secret_scanning_enabled_for_new_repositories
   secret_scanning_enabled_for_new_repositories                 = var.org.security_dials.secret_scanning_enabled_for_new_repositories
   secret_scanning_push_protection_enabled_for_new_repositories = var.org.security_dials.secret_scanning_push_protection_enabled_for_new_repositories
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------
@@ -44,6 +48,8 @@ resource "github_actions_organization_permissions" "this" {
   sha_pinning_required = var.org.actions_dials.sha_pinning_required
 
   lifecycle {
+    prevent_destroy = true
+
     precondition {
       condition = var.org.actions_dials.enabled_repositories != "selected" || alltrue([
         for name in var.org.actions_dials.enabled_repository_names :
@@ -82,6 +88,10 @@ resource "github_actions_organization_workflow_permissions" "this" {
   organization_slug                = var.org.organization.slug
   default_workflow_permissions     = "read"
   can_approve_pull_request_reviews = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------

@@ -96,6 +96,12 @@ jobs:
           tofu plan -input=false -no-color -out="$RUNNER_TEMP/tofu-plan.tfplan" 2>&1 | tee "$RUNNER_TEMP/tofu-plan.txt"
           tofu show -json "$RUNNER_TEMP/tofu-plan.tfplan" > "$RUNNER_TEMP/tofu-plan.json"
 
+      - name: Validate OpenTofu Plan Safety Firewall
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 scripts/validate_tfplan.py "$RUNNER_TEMP/tofu-plan.json" \
+            --summary-markdown "$GITHUB_STEP_SUMMARY"
+
       - name: Add plan summary to job summary
         if: always()
         run: |
@@ -163,6 +169,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+
       - name: Create GitHub App installation token
         id: github-app-token
         uses: actions/create-github-app-token@df432ceedc7162793a195dd1713ff69aefc7379e # v2.0.6
@@ -193,6 +204,12 @@ jobs:
           set -o pipefail
           tofu plan -input=false -no-color -out="$RUNNER_TEMP/tofu-plan.tfplan" 2>&1 | tee "$RUNNER_TEMP/tofu-plan.txt"
           tofu show -json "$RUNNER_TEMP/tofu-plan.tfplan" > "$RUNNER_TEMP/tofu-plan.json"
+
+      - name: Validate OpenTofu Plan Safety Firewall
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 scripts/validate_tfplan.py "$RUNNER_TEMP/tofu-plan.json" \
+            --summary-markdown "$GITHUB_STEP_SUMMARY"
 
       - name: Add plan summary to job summary
         if: always()

@@ -27,6 +27,7 @@ defaults:
 repositories:
 - name: SCOM-ManagementPacks
   description: Repository for all SCOM Management Pack related development
+  default_branch: master
 - name: TasWater-Scripts
   description: Repo for general scripts
   archetype: standard-microservice

@@ -363,6 +363,10 @@ def generate_candidates(inventory, include_archived=False):
             }
             if r_arch != default_archetype:
                 repo_entry["archetype"] = r_arch
+            if r.get("archived"):
+                repo_entry["archived"] = True
+            if def_branch == "master":
+                repo_entry["default_branch"] = "master"
 
             expected_vis = "internal" if r_arch == "shared-library" else "private"
             if vis != expected_vis:
@@ -460,12 +464,20 @@ def generate_candidates(inventory, include_archived=False):
             "members_can_fork_private_repositories": bool(
                 org_info.get("members_can_fork_private_repositories", False)
             ),
+            "members_can_invite_outside_collaborators": bool(
+                org_info.get("members_can_invite_outside_collaborators", False)
+            ),
+            "members_can_create_private_pages": False,
+            "deploy_keys_enabled_for_repositories": False,
             "web_commit_signoff_required": bool(
                 org_info.get("web_commit_signoff_required", False)
             ),
+            "dependency_graph_enabled_for_new_repositories": True,
             "dependabot_alerts_enabled_for_new_repositories": True,
+            "dependabot_security_updates_enabled_for_new_repositories": True,
             "secret_scanning_enabled_for_new_repositories": True,
             "secret_scanning_push_protection_enabled_for_new_repositories": True,
+            "secret_scanning_validity_checks_enabled": True,
         },
         "actions_dials": {
             "allowed_actions": "selected",
@@ -473,10 +485,13 @@ def generate_candidates(inventory, include_archived=False):
             "enabled_repository_names": [],
             "allow_github_owned_actions": True,
             "allow_verified_creator_actions": True,
+            "patterns_allowed": ["opentofu/setup-opentofu@*"],
             "default_workflow_permissions": "read",
             "can_approve_pull_request_reviews": False,
             "sha_pinning_required": True,
             "default_job_timeout_minutes": 60,
+            "artifact_retention_days": min(int(org_info.get("artifact_retention_days", 14)), 90),
+            "enforce_oidc_subject_claim_template": True,
         },
         "repository_defaults": {
             "default_branch": "main",
@@ -498,6 +513,7 @@ def generate_candidates(inventory, include_archived=False):
             "enabled": False,
             "seat_management": "disabled",
             "assigned_teams": [],
+            "inactive_seat_reclamation_days": 30,
             "content_exclusions": [],
         },
         "codespaces_dials": {
@@ -508,7 +524,16 @@ def generate_candidates(inventory, include_archived=False):
             "default_idle_timeout_minutes": 30,
             "default_retention_period_days": 14,
         },
-        "billing_budgets": [],
+        "billing_budgets": [
+            {
+                "product_sku": "actions",
+                "budget_amount_usd": 500,
+                "prevent_further_usage": True,
+                "alert_recipients": [
+                    org_info.get("billing_email") or f"platform@{org_slug}.example.com"
+                ],
+            }
+        ],
     }
 
     report_md = render_drift_report(

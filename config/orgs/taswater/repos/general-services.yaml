@@ -27,12 +27,15 @@ defaults:
 repositories:
 - name: .github
   description: Repository .github
+  default_branch: master
 - name: 761_anywhere_development
   description: Anywhere repo used for 7.6.1 release
   archetype: standard-microservice
+  default_branch: master
 - name: 762_anywhere_development
   description: Anywhere 762 Upgraded Source for TasWater
   archetype: standard-microservice
+  default_branch: master
 - name: anypoint-wrapper-cli
   description: Wrapper for Mulesoft API
   archetype: standard-microservice
@@ -42,8 +45,10 @@ repositories:
 - name: Anywhere761full
   description: Repository Anywhere761full
   archetype: standard-microservice
+  default_branch: master
 - name: automation
   description: Repository automation
+  default_branch: master
 - name: azdo-iac
   description: AzureDevops IaC - AI Optimised
 - name: AzureNamingTool
@@ -59,89 +64,118 @@ repositories:
     Server via ZappySys and OPENJSON
 - name: BI-DataFlow
   description: BI data flow / ETL diagrams
+  default_branch: master
 - name: BI_RealisedRevenue
   description: 'Realised Revenue BI system. Business owner: Revenue Assurance team'
+  default_branch: master
 - name: BillFileReconciliation
   description: SSIS.  Gentrack upload and store data on Statement and Letter XML files
     for reporting.
+  default_branch: master
 - name: calc_IP_address_ranges
   description: calculate IP address ranges from start and finish IP address
   archetype: standard-microservice
 - name: centrelink_concession_bulk_verification
   description: Repository centrelink_concession_bulk_verification
+  default_branch: master
 - name: CIO-Pulse
   description: Inhouse system to drive CIO Pulse requests from Service Centre
+  default_branch: master
 - name: config
   description: General repository for configuration files
+  default_branch: master
 - name: Contacts-api
   description: Repository Contacts-api
+  default_branch: master
 - name: coo-prep-v3
   description: Change-Of-Ownership prep system.  Version 3
+  default_branch: master
 - name: cordova-plugin-inappbrowser
   description: Mirror of Apache Cordova Plugin inappbrowser
   archetype: standard-microservice
+  default_branch: master
 - name: cornerstone-chris21-integration-report-syncer
   description: A small scheduled service to sync reports too and from Cornerstone
   archetype: standard-microservice
 - name: Cornerstone_Chris21_Integration
   description: Packages for integration between Cornerstone and Chris21
   archetype: standard-microservice
+  default_branch: master
 - name: cszbarIOS11
   description: Repository cszbarIOS11
   archetype: standard-microservice
+  default_branch: master
 - name: DBA_Tools
   description: DBA tools for managing TasWater SQL environments
+  default_branch: master
 - name: digital-portal-eapi-v1
   description: Repository digital-portal-eapi-v1
+  default_branch: master
 - name: DougsQuickReference
   description: Dougs Quick Reference
+  default_branch: master
 - name: fme
   description: FME ETL Workbenches and Projects
+  default_branch: master
 - name: fme-test
   description: test repo from fme-test server to see how git integration works. See
     Chris Schulz or Ed Churchill for info.
+  default_branch: master
 - name: GentrackReportingDB_andGTtoGIS
   description: Gentrack Reporting database. Process to move Gentrack data to GIS.
+  default_branch: master
 - name: GetFileFromHpeTrim
   description: Script to get a file from hpe trim and deposit somewhere
   archetype: standard-microservice
+  default_branch: master
 - name: InstallationDataQuality
   description: Installation Data quality
+  default_branch: master
 - name: JmeterApiTests
   description: Tests file to load test the mulesoft api
   archetype: standard-microservice
+  default_branch: master
 - name: JSEA-Python-HTML-Data-Extraction
   description: Extracting information from HTML documents generated via H2Go
 - name: Maximo
   description: Maximo Production
+  default_branch: master
 - name: mule_sandbox_email_imap
   description: mulesoft connection to Exchange mail server. Using IMAP. Proof of method.
   archetype: sandbox
   visibility: internal
+  default_branch: master
 - name: Network-IndustrialSwitches
   description: Repository Network-IndustrialSwitches
 - name: Office365Scripts
   description: Powershell Script Repository for Office 365 Admin Tasks
+  default_branch: master
 - name: OutSystems---H2GO
   description: H2GO Source Code
+  default_branch: master
 - name: pi_mulesoft_transforms
   description: Transforms of pi webapi data
   team_access:
   - team: digital-delivery
     permission: pull
+  default_branch: master
 - name: PRTG_Scripts
   description: Custom scripts for PRTG Sensors and Notifications
+  default_branch: master
 - name: PS_SPtoSQL
   description: PowerShell script to take SharePoint lists and send to SQL table
   archetype: standard-microservice
 - name: PSP2-TradeWasteCalculator
   description: asp.net app for TradeWaste calculator
   archetype: standard-microservice
+  default_branch: master
 - name: PSP3-TradeWasteCalculator
   description: asp.net app
   archetype: standard-microservice
+  default_branch: master
 - name: PythonDataTesting
   description: repo for python scripts for testing data structures
+  default_branch: master
 - name: QPC
   description: This script downloads feedback survey data from purecloud and exports
     it to a csv file on ssdb17 (datawarehouse)  QPC is the name of the third party
@@ -149,8 +183,10 @@ repositories:
     we use is called Genesys PureCloud.
 - name: Rancid-Clogin-Scripts
   description: Rancid scripts to be ran on Net 01 server
+  default_branch: master
 - name: RancidAutomationScripts
   description: Scripts to be ran using Rancid Automation Engine
+  default_branch: master
 - name: sandbox-objects-scheduler
   description: Discovery on Mulesoft object store and scheduler. Handling errors in
     scheduled processes.
@@ -158,42 +194,54 @@ repositories:
   team_access:
   - team: j4rvis
     permission: pull
+  default_branch: master
 - name: Selenium
   description: Repository Selenium
   archetype: standard-microservice
 - name: SELinux
   description: TasWater SCADA SELinux Policy Sources
+  default_branch: master
 - name: spatial
   description: Spatial scripts
   archetype: standard-microservice
+  default_branch: master
 - name: sql-dba
   description: Repository sql-dba
   archetype: standard-microservice
+  default_branch: master
 - name: ssis-gentrack-banking
   description: SSIS project for Gentrack Banking packages interfacing with Mulesoft
+  default_branch: master
 - name: SSIS_Centrelink_ImportResponses
   description: Centrelink bulk validation process component to import reject and response
     files from the CCeS portal.
+  default_branch: master
 - name: SSIS_Chris21_ETL
   description: Chris21 ETL SSIS Packages
   team_access:
   - team: operations-team
     permission: pull
+  default_branch: master
 - name: SSIS_GTV_AgedDebtors_DW
   description: Import Gentrack daily Aged Debtor reports into data-warehouse.
+  default_branch: master
 - name: SSIS_Metadata_extractor
   description: Extracts metadata from SSIS packages stored on SQL server
   archetype: standard-microservice
 - name: ssis_VisTas_COO_V3
   description: VisTas COO - V3 update to data source
   archetype: standard-microservice
+  default_branch: master
 - name: SSRS---Apps-Admin
   description: Repository SSRS---Apps-Admin
+  default_branch: master
 - name: SSRS_Gentrack
   description: General Gentrack Reporting Services
+  default_branch: master
 - name: SSRS_Gentrack_Pricing
   description: SSRS reports on Gentrack Plans, Rates, Pricing configuration
 - name: TW-Python-DATABASE
   description: Examples and code to use Databases with Python
+  default_branch: master
 - name: YARA-Rules
   description: YARA Rules, Some of these are TLP-Amber so please do not share

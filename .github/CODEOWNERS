@@ -1,36 +1,34 @@
 # =============================================================================
-# CODEOWNERS — Path-Scoped Governance Boundary
+# CODEOWNERS — Path-Scoped Governance Boundary (GHEC-IaC)
 # =============================================================================
-# Note: When hosted in GitHub (recommended out-of-band control plane), this file
-# enforces mandatory Platform Admin approval on the Baseline Engine & AI Guardrails
-# while allowing Maintainers to approve routine changes to config/ dials.
-#
-# If this repo is mirrored or hosted in Azure Repos, the equivalent path-filtered
-# reviewer policies are enforced by `modules/self-governance-policies/`.
+# Enforces mandatory Platform Admin approval on the Baseline Engine, Schemas,
+# Policies, OpenTofu modules, Enterprise/Org settings, and AI Guardrails while
+# allowing Maintainers to approve routine repository & team onboarding changes.
 # =============================================================================
 
 # Default owner for everything in the repository
-*                                       @org/azdo-platform-admins
+*                                       @taswater/platform-admins @taswater/bsa
 
 # -----------------------------------------------------------------------------
 # Tier 2 & Tier 3 Maintainer Surface ("The Dials")
-# Maintainers can review and approve routine project onboarding & dial changes,
-# EXCEPT org.yaml which affects the entire Azure DevOps Organization.
+# Maintainers can review and approve domain repository & team catalog updates,
+# EXCEPT enterprise.yaml and org.yaml which have Enterprise/Org blast radius.
 # -----------------------------------------------------------------------------
-/config/projects/                       @org/azdo-maintainers @org/azdo-platform-admins
-/config/groups.yaml                     @org/azdo-maintainers @org/azdo-platform-admins
-/config/org.yaml                        @org/azdo-platform-admins
+/config/orgs/taswater/repos/            @taswater/bsa @taswater/platform-admins
+/config/orgs/taswater/teams.yaml        @taswater/bsa @taswater/platform-admins
+/config/orgs/taswater/org.yaml          @taswater/platform-admins @taswater/bsa
+/config/enterprise.yaml                 @taswater/platform-admins @taswater/bsa
 
 # -----------------------------------------------------------------------------
 # Tier 1 Protected Engine, Schemas, Policies & AI Guardrails
 # Strictly requires Platform Admin approval.
 # -----------------------------------------------------------------------------
-/modules/                               @org/azdo-platform-admins
-/environments/                          @org/azdo-platform-admins
-/schemas/                               @org/azdo-platform-admins
-/policies/                              @org/azdo-platform-admins
-/scripts/                               @org/azdo-platform-admins
-/.agents/                               @org/azdo-platform-admins
-/.github/                               @org/azdo-platform-admins
-/AGENTS.md                              @org/azdo-platform-admins
-/GEMINI.md                              @org/azdo-platform-admins
+/modules/                               @taswater/platform-admins @taswater/bsa
+/environments/                          @taswater/platform-admins @taswater/bsa
+/schemas/                               @taswater/platform-admins @taswater/bsa
+/policies/                              @taswater/platform-admins @taswater/bsa
+/scripts/                               @taswater/platform-admins @taswater/bsa
+/.agents/                               @taswater/platform-admins @taswater/bsa
+/.github/                               @taswater/platform-admins @taswater/bsa
+/AGENTS.md                              @taswater/platform-admins @taswater/bsa
+/GEMINI.md                              @taswater/platform-admins @taswater/bsa

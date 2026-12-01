@@ -190,12 +190,29 @@
             ],
             "description": "Optional per-repository visibility override ('private' or 'internal'; 'public' is blocked by Tier 1)."
           },
+          "archived": {
+            "type": "boolean",
+            "default": false,
+            "description": "FinOps & Lifecycle Dial: Freeze retired repository as read-only (stops GHAS active-committer billing and scheduled Actions runs)."
+          },
           "default_branch": {
             "type": "string",
             "enum": [
-              "main"
+              "main",
+              "master"
             ],
-            "default": "main"
+            "default": "main",
+            "description": "Default branch name ('main' standard; 'master' permitted for legacy migrated repositories)."
+          },
+          "protect_release_tags": {
+            "type": "boolean",
+            "description": "Optional override to protect v* release tags via Repository Rulesets (regulated-workload cannot disable)."
+          },
+          "artifact_retention_days": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 90,
+            "description": "Optional per-repository Actions artifact and log retention override in days (7..90, bounded by enterprise ceiling)."
           },
           "topics": {
             "type": "array",

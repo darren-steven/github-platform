@@ -28,5 +28,7 @@ repositories:
 - name: github-copilot-iac-example
   description: A PoC showing how to use CoPilot for github to safely manage a bicep
     based IaC
+  default_branch: master
 - name: github-security-audit
   description: GitHub Action to analyze and summarise our GitHib configuration posture
+  default_branch: master

@@ -143,3 +143,70 @@ deny contains msg if {
 	count(names) != count(unique_names)
 	msg := "[ORG-ACTIONS-003] actions_dials.enabled_repository_names must not contain duplicate names."
 }
+
+# Guardrail 9: Reject duplicate product_sku entries in billing_budgets
+deny contains msg if {
+	input.organization
+	skus := [b.product_sku | some b in input.billing_budgets]
+	unique_skus := {s | some s in skus}
+	count(skus) != count(unique_skus)
+	msg := "[ORG-FINOPS-006] billing_budgets must not contain duplicate product_sku entries."
+}
+
+# Guardrail 10: Require an 'actions' budget whenever GitHub Actions is enabled
+has_actions_budget if {
+	some b in input.billing_budgets
+	b.product_sku == "actions"
+}
+
+deny contains msg if {
+	input.organization
+	input.actions_dials.enabled_repositories != "none"
+	not has_actions_budget
+	msg := "[ORG-FINOPS-007] actions_dials.enabled_repositories is active, so billing_budgets must define an 'actions' spending cap."
+}
+
+# Guardrail 11: Block contradictory Codespaces state and warn on org-wide seat/compute allocation
+deny contains msg if {
+	input.organization
+	input.codespaces_dials.enabled == true
+	input.codespaces_dials.access_policy == "disabled"
+	msg := "[ORG-FINOPS-008] codespaces_dials.enabled is true, so codespaces_dials.access_policy cannot be 'disabled'."
+}
+
+warn contains msg if {
+	input.organization
+	input.codespaces_dials.enabled == true
+	input.codespaces_dials.access_policy == "all_members"
+	msg := "[ORG-FINOPS-WARN-001] codespaces_dials.access_policy is 'all_members'. Prefer 'selected_members' to control compute spend."
+}
+
+warn contains msg if {
+	input.organization
+	input.copilot_dials.enabled == true
+	input.copilot_dials.seat_management == "assign_all"
+	msg := "[ORG-FINOPS-WARN-002] copilot_dials.seat_management is 'assign_all'. Prefer 'assign_selected' to control license spend."
+}
+
+# Guardrail 12: Runner groups with selected visibility or workflow restrictions must list targets
+deny contains msg if {
+	input.organization
+	some rg in input.runner_groups
+	rg.visibility == "selected"
+	count(object.get(rg, "selected_repository_names", [])) == 0
+	msg := sprintf(
+		"[ORG-RUNNER-001] Runner group '%s' has visibility='selected' and must specify selected_repository_names.",
+		[rg.name],
+	)
+}
+
+deny contains msg if {
+	input.organization
+	some rg in input.runner_groups
+	object.get(rg, "restricted_to_workflows", false) == true
+	count(object.get(rg, "selected_workflows", [])) == 0
+	msg := sprintf(
+		"[ORG-RUNNER-002] Runner group '%s' sets restricted_to_workflows: true and must specify selected_workflows.",
+		[rg.name],
+	)
+}

@@ -21,6 +21,7 @@ security_settings:
   enforce_saml_sso: true
   default_repository_permission: "none"
   members_can_create_public_repositories: false
+  secret_scanning_validity_checks_enabled: true
 
 # -----------------------------------------------------------------------------
 # Enterprise Defaults, Policy Ceilings & FinOps Guardrails
@@ -30,6 +31,9 @@ security_settings:
 enterprise_defaults:
   actions:
     allowed_actions: "selected"
+    default_workflow_permissions: "read"
+    can_approve_pull_request_reviews: false
+    max_artifact_retention_days: 90
     runner_groups: []
   copilot:
     policy_mode: "enabled_for_selected_orgs"
@@ -54,6 +58,7 @@ archetypes:
   standard-microservice:
     description: "Standard internal microservice, backend API, or worker repository."
     visibility: "private"
+    protect_release_tags: true
     features:
       has_issues: true
       has_wiki: false
@@ -83,6 +88,7 @@ archetypes:
   regulated-workload:
     description: "High-compliance, identity, financial, or critical OT/infrastructure workload requiring 3+ reviewers and signed commits."
     visibility: "private"
+    protect_release_tags: true
     features:
       has_issues: true
       has_wiki: false
@@ -112,6 +118,7 @@ archetypes:
   shared-library:
     description: "Inner-source SDK, shared module, or documentation repository visible across all enterprise organizations."
     visibility: "internal"
+    protect_release_tags: true
     features:
       has_issues: true
       has_wiki: false
@@ -141,6 +148,7 @@ archetypes:
   sandbox:
     description: "Non-production experimentation and proof-of-concept repository isolated from production environments."
     visibility: "private"
+    protect_release_tags: false
     features:
       has_issues: true
       has_wiki: true

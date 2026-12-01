@@ -5,14 +5,17 @@
 variable "repositories" {
   description = "Map of fully resolved repository definitions keyed by repository name from modules/config-resolver."
   type = map(object({
-    name           = string
-    description    = string
-    domain_key     = string
-    domain_name    = string
-    archetype_name = string
-    visibility     = string
-    default_branch = string
-    topics         = list(string)
+    name                    = string
+    description             = string
+    domain_key              = string
+    domain_name             = string
+    archetype_name          = string
+    visibility              = string
+    archived                = optional(bool, false)
+    protect_release_tags    = optional(bool, true)
+    artifact_retention_days = optional(number, 14)
+    default_branch          = string
+    topics                  = list(string)
 
     features = object({
       has_issues      = bool

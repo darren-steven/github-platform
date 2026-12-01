@@ -146,3 +146,26 @@ deny contains msg if {
 		[repo.name, input.domain.key],
 	)
 }
+
+# Guardrail 6: Regulated workloads cannot disable release tag protection
+deny contains msg if {
+	input.domain
+	some repo in input.repositories
+	effective_archetype(repo, input.defaults) == "regulated-workload"
+	object.get(repo, "protect_release_tags", true) != true
+	msg := sprintf(
+		"[REPO-POLICY-008] Repository '%s' (domain '%s') uses archetype 'regulated-workload' and cannot disable protect_release_tags.",
+		[repo.name, input.domain.key],
+	)
+}
+
+# Informational Warning: Track legacy master default branches for gradual migration to main
+warn contains msg if {
+	input.domain
+	some repo in input.repositories
+	object.get(repo, "default_branch", "main") == "master"
+	msg := sprintf(
+		"[REPO-BRANCH-WARN-001] Repository '%s' (domain '%s') still uses legacy default_branch 'master'.",
+		[repo.name, input.domain.key],
+	)
+}

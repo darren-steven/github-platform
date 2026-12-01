@@ -28,15 +28,20 @@ repositories:
 - name: account-bc-sapi-v1
   description: Business Central system API for fixed-asset, invoice, general-journal
     etc.
+  default_branch: master
 - name: account-mgmt-eapi-v1
   description: experience API for fixed-asset, invoice, general-journal etc. to allow
     Maximo to send requests
+  default_branch: master
 - name: finance-bc-sapi-v1
   description: System API for Business central to fetch project, job, coa, vendors
     etc
+  default_branch: master
 - name: finance-db-sapi-v1
   description: System API for writing Business Central staging data like job costs,
     gl_transactions into the TW database.
+  default_branch: master
 - name: finance-integ-papi-v1
   description: Integration API to run scheduled jobs to sync vendors, coa, projects
     from Business Central to other systems
+  default_branch: master

@@ -27,20 +27,25 @@ defaults:
 repositories:
 - name: GIS_Scripts
   description: All GIS Python Scripts
+  default_branch: master
 - name: spatial_arcgis_desktop_aim_tools
   description: Asset Infomation Management Utility Tools for Esri ArcMap and ArcCatalog
   team_access:
   - team: spatial-applications
     permission: push
+  default_branch: master
 - name: spatial_arcgis_server_service_config
   description: ArcGIS Server 10.x Mapping and Geoprocessing Configuration
   team_access:
   - team: spatial-applications
     permission: push
+  default_branch: master
 - name: spatial_batch_processing_scripts
   description: ArcGIS Enterprise batch process scripts (Not Current- Under Review)
+  default_branch: master
 - name: spatial_geocortex_config
   description: Geocortex Configuration
+  default_branch: master
 - name: TW-809-PythonTools
   description: Python tools for managing Cisco IR809 Routers
   archetype: shared-library
@@ -49,3 +54,4 @@ repositories:
     permission: maintain
   - team: taswater-networks
     permission: maintain
+  default_branch: master

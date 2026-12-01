@@ -223,9 +223,14 @@ def main():
             errors.append(
                 f"[ENT-BASELINE-006] {ent_path}: archetype '{arch_name}' must enable at least one merge strategy"
             )
+        if arch_name != "sandbox" and arch.get("protect_release_tags") is not True:
+            errors.append(
+                f"[ENT-BASELINE-008] {ent_path}: archetype '{arch_name}' must enforce protect_release_tags: true"
+            )
 
     managed_orgs = (ent_data or {}).get("enterprise", {}).get("managed_organizations", [])
     ent_defaults = (ent_data or {}).get("enterprise_defaults") or {}
+    ent_actions = ent_defaults.get("actions") or {}
     ent_copilot = ent_defaults.get("copilot") or {}
     ent_codespaces = ent_defaults.get("codespaces") or {}
     ent_billing = ent_defaults.get("billing") or {}
@@ -233,9 +238,14 @@ def main():
     ent_max_idle = ent_codespaces.get("max_idle_timeout_minutes", 120)
     ent_max_retention = ent_codespaces.get("max_retention_period_days", 30)
     ent_max_budget = ent_billing.get("max_org_monthly_budget_usd", 50000)
+    ent_max_artifact_retention = ent_actions.get("max_artifact_retention_days", 90)
 
-    for rg in (ent_defaults.get("actions") or {}).get("runner_groups") or []:
+    for rg in ent_actions.get("runner_groups") or []:
         if isinstance(rg, dict):
+            if rg.get("restricted_to_workflows") is True and not (rg.get("selected_workflows") or []):
+                errors.append(
+                    f"[ENT-RUNNER-001] {ent_path}: enterprise runner group '{rg.get('name')}' sets restricted_to_workflows: true and must specify selected_workflows"
+                )
             for sel_org in rg.get("selected_organizations") or []:
                 if sel_org not in managed_orgs:
                     errors.append(
@@ -392,6 +402,35 @@ def main():
                         f"[ORG-FINOPS-004] {org_yaml_path}: billing_budgets entry for '{b.get('product_sku')}' (${b.get('budget_amount_usd')}) exceeds enterprise max_org_monthly_budget_usd (${ent_max_budget})."
                     )
 
+            budget_skus = [b.get("product_sku") for b in budgets if isinstance(b, dict) and b.get("product_sku")]
+            if len(budget_skus) != len(set(budget_skus)):
+                errors.append(
+                    f"[ORG-FINOPS-006] {org_yaml_path}: billing_budgets must not contain duplicate product_sku entries."
+                )
+
+            org_actions = org_data.get("actions_dials") or {}
+            if org_actions.get("enabled_repositories") not in (None, "none") and "actions" not in budget_skus:
+                errors.append(
+                    f"[ORG-FINOPS-007] {org_yaml_path}: actions_dials.enabled_repositories is active, so billing_budgets must define an 'actions' spending cap."
+                )
+            if org_actions.get("artifact_retention_days", 14) > ent_max_artifact_retention:
+                errors.append(
+                    f"[ORG-FINOPS-009] {org_yaml_path}: actions_dials.artifact_retention_days exceeds enterprise max_artifact_retention_days ({ent_max_artifact_retention})."
+                )
+
+            if codespaces.get("enabled") is True and codespaces.get("access_policy") == "disabled":
+                errors.append(
+                    f"[ORG-FINOPS-008] {org_yaml_path}: codespaces_dials.enabled is true, so access_policy cannot be 'disabled'."
+                )
+            if codespaces.get("enabled") is True and codespaces.get("access_policy") == "all_members":
+                warnings.append(
+                    f"[ORG-FINOPS-WARN-001] {org_yaml_path}: codespaces_dials.access_policy is 'all_members'."
+                )
+            if copilot.get("enabled") is True and copilot.get("seat_management") == "assign_all":
+                warnings.append(
+                    f"[ORG-FINOPS-WARN-002] {org_yaml_path}: copilot_dials.seat_management is 'assign_all'."
+                )
+
         # Validate domain repository files in config/orgs/<org>/repos/*.yaml
         domain_files = sorted(glob.glob(f"{org_dir_path}/repos/*.yaml"))
         if not domain_files:
@@ -452,6 +491,16 @@ def main():
                         errors.append(
                             f"[REPO-POLICY-002] {df} (repo '{rname}'): regulated-workload cannot disable branch_protection.require_signed_commits"
                         )
+                    if repo.get("protect_release_tags", True) is not True:
+                        errors.append(
+                            f"[REPO-POLICY-008] {df} (repo '{rname}'): regulated-workload cannot disable protect_release_tags"
+                        )
+
+                repo_ret = repo.get("artifact_retention_days")
+                if isinstance(repo_ret, int) and repo_ret > ent_max_artifact_retention:
+                    errors.append(
+                        f"[REPO-FINOPS-001] {df} (repo '{rname}'): artifact_retention_days ({repo_ret}) exceeds enterprise max_artifact_retention_days ({ent_max_artifact_retention})"
+                    )
 
                 sec = repo.get("security") or {}
                 if eff_arch != "sandbox":
@@ -516,6 +565,24 @@ def main():
                     set(seen_repos_in_org),
                 )
             )
+            for rg in org_data.get("runner_groups") or []:
+                if not isinstance(rg, dict):
+                    continue
+                rg_name = rg.get("name", "<unknown>")
+                sel_repos = rg.get("selected_repository_names") or []
+                if rg.get("visibility") == "selected" and not sel_repos:
+                    errors.append(
+                        f"[ORG-RUNNER-001] {org_yaml_path}: runner group '{rg_name}' has visibility='selected' and must specify selected_repository_names."
+                    )
+                for rref in sel_repos:
+                    if rref not in seen_repos_in_org:
+                        errors.append(
+                            f"[ORG-RUNNER-003] {org_yaml_path}: runner group '{rg_name}' selected_repository_names references unmanaged repository '{rref}'."
+                        )
+                if rg.get("restricted_to_workflows") is True and not (rg.get("selected_workflows") or []):
+                    errors.append(
+                        f"[ORG-RUNNER-002] {org_yaml_path}: runner group '{rg_name}' sets restricted_to_workflows: true and must specify selected_workflows."
+                    )
 
     for warning in warnings:
         print(f"  WARN: {warning}")

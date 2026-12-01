@@ -29,11 +29,14 @@ repositories:
   description: Repository api-employee-v1
 - name: api-payway-proxy
   description: AnyPoint proxy API configuration for PayWay
+  default_branch: master
 - name: api-people-v1
   description: API for People and Safety ( HR )
   archetype: shared-library
+  default_branch: master
 - name: api-service-desk-v1
   description: Just a little test api
 - name: api-sewerage-pricing-estimator-v1
   description: Test api only.
   archetype: shared-library
+  default_branch: master

@@ -69,10 +69,16 @@
         "members_can_create_private_repositories",
         "members_can_create_internal_repositories",
         "members_can_fork_private_repositories",
+        "members_can_invite_outside_collaborators",
+        "members_can_create_private_pages",
+        "deploy_keys_enabled_for_repositories",
         "web_commit_signoff_required",
+        "dependency_graph_enabled_for_new_repositories",
         "dependabot_alerts_enabled_for_new_repositories",
+        "dependabot_security_updates_enabled_for_new_repositories",
         "secret_scanning_enabled_for_new_repositories",
-        "secret_scanning_push_protection_enabled_for_new_repositories"
+        "secret_scanning_push_protection_enabled_for_new_repositories",
+        "secret_scanning_validity_checks_enabled"
       ],
       "properties": {
         "members_can_create_private_repositories": {
@@ -90,15 +96,40 @@
           "default": false,
           "description": "Dial: Whether members can fork private/internal repositories (Default: false)."
         },
+        "members_can_invite_outside_collaborators": {
+          "type": "boolean",
+          "default": false,
+          "description": "Dial: Whether organization owners/members may invite outside collaborators to repositories (Default: false; enforced via REST reconciler)."
+        },
+        "members_can_create_private_pages": {
+          "type": "boolean",
+          "default": false,
+          "description": "Dial: Whether members can publish private/internal GitHub Pages sites (public Pages are Tier 1 locked to false)."
+        },
+        "deploy_keys_enabled_for_repositories": {
+          "type": "boolean",
+          "default": false,
+          "description": "Dial: Allow repository SSH deploy keys across the organization (Default: false in favor of GitHub Apps/OIDC; enforced via REST reconciler)."
+        },
         "web_commit_signoff_required": {
           "type": "boolean",
           "default": false,
           "description": "Dial: Require contributors to sign off on web-based commits."
         },
+        "dependency_graph_enabled_for_new_repositories": {
+          "type": "boolean",
+          "default": true,
+          "description": "Dial: Automatically enable Dependency Graph on new repositories."
+        },
         "dependabot_alerts_enabled_for_new_repositories": {
           "type": "boolean",
           "default": true,
           "description": "Dial: Automatically enable Dependabot alerts on new repositories."
+        },
+        "dependabot_security_updates_enabled_for_new_repositories": {
+          "type": "boolean",
+          "default": true,
+          "description": "Dial: Automatically enable Dependabot automated security updates on new repositories."
         },
         "secret_scanning_enabled_for_new_repositories": {
           "type": "boolean",
@@ -109,6 +140,11 @@
           "type": "boolean",
           "default": true,
           "description": "Dial: Automatically block pushes containing detected secrets across new repositories."
+        },
+        "secret_scanning_validity_checks_enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Dial: Enable secret scanning partner token validity checks (enforced via REST reconciler)."
         }
       }
     },
@@ -122,10 +158,13 @@
         "enabled_repository_names",
         "allow_github_owned_actions",
         "allow_verified_creator_actions",
+        "patterns_allowed",
         "default_workflow_permissions",
         "can_approve_pull_request_reviews",
         "sha_pinning_required",
-        "default_job_timeout_minutes"
+        "default_job_timeout_minutes",
+        "artifact_retention_days",
+        "enforce_oidc_subject_claim_template"
       ],
       "properties": {
         "allowed_actions": {
@@ -168,6 +207,15 @@
           "default": true,
           "description": "Dial: Allow actions authored by GitHub Marketplace verified creators."
         },
+        "patterns_allowed": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.*-]+(@.+)?$"
+          },
+          "description": "Dial: Explicit allowlist patterns (e.g. 'opentofu/setup-opentofu@*') when allowed_actions is 'selected'."
+        },
         "default_workflow_permissions": {
           "type": "string",
           "enum": [
@@ -195,6 +243,18 @@
           "maximum": 180,
           "default": 60,
           "description": "Dial: Default workflow job timeout in minutes (Allowed bound: 15..180)."
+        },
+        "artifact_retention_days": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 90,
+          "default": 14,
+          "description": "FinOps Dial: Default Actions artifact and log retention period in days (7..90, bounded by enterprise ceiling; enforced via REST reconciler)."
+        },
+        "enforce_oidc_subject_claim_template": {
+          "type": "boolean",
+          "default": true,
+          "description": "Security Dial: Lock organization OIDC subject claims to repo, context, and job_workflow_ref to prevent cross-repo cloud federation spoofing."
         }
       },
       "if": {
@@ -331,6 +391,29 @@
             "default": "selected",
             "description": "Dial: Restrict runner group access to selected repositories (recommended) or all private/internal repos."
           },
+          "selected_repository_names": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "type": "string",
+              "pattern": "^(\\.github(-private)?|[a-zA-Z0-9][a-zA-Z0-9-_.]{1,99})$"
+            },
+            "description": "Managed repository names allowed to run jobs on this group when visibility is 'selected'."
+          },
+          "restricted_to_workflows": {
+            "type": "boolean",
+            "default": false,
+            "description": "Dial: Restrict runner group execution to reusable workflows listed in selected_workflows."
+          },
+          "selected_workflows": {
+            "type": "array",
+            "default": [],
+            "items": {
+              "type": "string",
+              "minLength": 5
+            },
+            "description": "Reusable workflow refs permitted to run on this group when restricted_to_workflows is true."
+          },
           "allow_public_repositories": {
             "type": "boolean",
             "enum": [
@@ -375,6 +458,13 @@
             "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
           },
           "description": "Team slugs from teams.yaml granted GitHub Copilot seats when seat_management is 'assign_selected'."
+        },
+        "inactive_seat_reclamation_days": {
+          "type": "integer",
+          "minimum": 14,
+          "maximum": 90,
+          "default": 30,
+          "description": "FinOps Dial: Days of inactivity after which unused Copilot seats are flagged/reclaimed by the REST reconciler (14..90)."
         },
         "content_exclusions": {
           "type": "array",
@@ -477,7 +567,9 @@
               "actions",
               "codespaces",
               "copilot",
-              "packages"
+              "copilot_premium_requests",
+              "packages",
+              "git_lfs"
             ],
             "description": "Metered GitHub product SKU governed by this budget."
           },

@@ -67,6 +67,23 @@
         },
         "web_commit_signoff_required": {
           "type": "boolean"
+        },
+        "outside_collaborators_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "artifact_retention_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "members_can_invite_outside_collaborators": {
+          "type": "boolean"
+        },
+        "members_can_change_repo_visibility": {
+          "type": "boolean"
+        },
+        "members_can_delete_repositories": {
+          "type": "boolean"
         }
       }
     },
@@ -131,6 +148,9 @@
           },
           "archived": {
             "type": "boolean"
+          },
+          "pushed_at": {
+            "type": "string"
           },
           "visibility": {
             "type": "string"

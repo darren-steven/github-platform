@@ -9,7 +9,10 @@
 # =============================================================================
 
 resource "github_repository_ruleset" "default_branch" {
-  for_each = var.repositories
+  for_each = {
+    for k, r in var.repositories : k => r
+    if !try(r.archived, false)
+  }
 
   name        = "default-branch-baseline"
   repository  = github_repository.this[each.key].name
@@ -56,5 +59,35 @@ resource "github_repository_ruleset" "default_branch" {
         }
       }
     }
+  }
+}
+
+# -----------------------------------------------------------------------------
+# Release Tag Immutability Ruleset (`refs/tags/v*`)
+# Prevents tag deletion, force-moving tags, or supply-chain tag hijacking.
+# Source: enterprise.yaml archetypes[*].protect_release_tags + repo override
+# -----------------------------------------------------------------------------
+resource "github_repository_ruleset" "release_tags" {
+  for_each = {
+    for k, r in var.repositories : k => r
+    if !try(r.archived, false) && try(r.protect_release_tags, true)
+  }
+
+  name        = "release-tags-immutability"
+  repository  = github_repository.this[each.key].name
+  target      = "tag"
+  enforcement = "active"
+
+  conditions {
+    ref_name {
+      include = ["refs/tags/v*"]
+      exclude = []
+    }
+  }
+
+  rules {
+    deletion         = true
+    non_fast_forward = true
+    update           = true
   }
 }

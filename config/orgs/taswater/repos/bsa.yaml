@@ -27,6 +27,7 @@ defaults:
 repositories:
 - name: Excel
   description: Excel workbooks & macros
+  default_branch: master
 - name: sdautomator
   description: Repository sdautomator
   team_access:

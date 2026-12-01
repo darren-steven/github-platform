@@ -15,7 +15,7 @@ locals {
           team       = ta.team
           permission = ta.permission
         }
-      ]
+      ] if !try(repo.archived, false)
     ]) : item.key => item
   }
 }

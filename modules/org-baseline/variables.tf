@@ -7,9 +7,10 @@ variable "enterprise" {
   type = object({
     slug = string
     security_settings = object({
-      enforce_saml_sso                       = bool
-      default_repository_permission          = string
-      members_can_create_public_repositories = bool
+      enforce_saml_sso                        = bool
+      default_repository_permission           = string
+      members_can_create_public_repositories  = bool
+      secret_scanning_validity_checks_enabled = optional(bool, true)
     })
   })
 
@@ -38,26 +39,38 @@ variable "org" {
       members_can_create_private_repositories                      = bool
       members_can_create_internal_repositories                     = bool
       members_can_fork_private_repositories                        = bool
+      members_can_invite_outside_collaborators                     = bool
+      members_can_create_private_pages                             = bool
+      deploy_keys_enabled_for_repositories                         = bool
       web_commit_signoff_required                                  = bool
+      dependency_graph_enabled_for_new_repositories                = bool
       dependabot_alerts_enabled_for_new_repositories               = bool
+      dependabot_security_updates_enabled_for_new_repositories     = bool
       secret_scanning_enabled_for_new_repositories                 = bool
       secret_scanning_push_protection_enabled_for_new_repositories = bool
+      secret_scanning_validity_checks_enabled                      = bool
     })
     actions_dials = object({
-      allowed_actions                  = string
-      enabled_repositories             = string
-      enabled_repository_names         = list(string)
-      allow_github_owned_actions       = bool
-      allow_verified_creator_actions   = bool
-      default_workflow_permissions     = string
-      can_approve_pull_request_reviews = bool
-      sha_pinning_required             = bool
-      default_job_timeout_minutes      = number
+      allowed_actions                     = string
+      enabled_repositories                = string
+      enabled_repository_names            = list(string)
+      allow_github_owned_actions          = bool
+      allow_verified_creator_actions      = bool
+      patterns_allowed                    = list(string)
+      default_workflow_permissions        = string
+      can_approve_pull_request_reviews    = bool
+      sha_pinning_required                = bool
+      default_job_timeout_minutes         = number
+      artifact_retention_days             = number
+      enforce_oidc_subject_claim_template = bool
     })
     runner_groups = list(object({
       name                      = string
       visibility                = string
       allow_public_repositories = bool
+      selected_repository_names = optional(list(string), [])
+      restricted_to_workflows   = optional(bool, false)
+      selected_workflows        = optional(list(string), [])
     }))
   })
 

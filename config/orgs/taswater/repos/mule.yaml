@@ -27,5 +27,7 @@ defaults:
 repositories:
 - name: mule-nonprod-config
   description: Project for environment config properties
+  default_branch: master
 - name: mule-prod-config
   description: Properties for Prod deployment
+  default_branch: master

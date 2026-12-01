@@ -52,6 +52,11 @@ teams:
   description: Sys admin scripts and other stuff like that
   privacy: closed
   role_tier: contributor
+- slug: platform-admins
+  name: Platform Admins
+  description: GitHub Enterprise and OpenTofu control-plane administrators
+  privacy: closed
+  role_tier: platform-admin
 - slug: reporting
   name: Reporting
   description: Business Systems Reporting

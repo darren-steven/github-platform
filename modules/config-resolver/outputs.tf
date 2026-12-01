@@ -21,8 +21,17 @@ output "org" {
     security_dials      = local.org_raw.security_dials
     actions_dials       = local.org_raw.actions_dials
     repository_defaults = local.org_raw.repository_defaults
-    runner_groups       = try(local.org_raw.runner_groups, [])
-    copilot_dials       = local.org_raw.copilot_dials
+    runner_groups = [
+      for rg in try(local.org_raw.runner_groups, []) : {
+        name                      = rg.name
+        visibility                = rg.visibility
+        allow_public_repositories = rg.allow_public_repositories
+        selected_repository_names = try(rg.selected_repository_names, [])
+        restricted_to_workflows   = try(rg.restricted_to_workflows, false)
+        selected_workflows        = try(rg.selected_workflows, [])
+      }
+    ]
+    copilot_dials    = local.org_raw.copilot_dials
     codespaces_dials    = local.org_raw.codespaces_dials
     billing_budgets     = try(local.org_raw.billing_budgets, [])
   }

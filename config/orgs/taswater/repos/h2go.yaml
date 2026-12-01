@@ -27,3 +27,4 @@ defaults:
 repositories:
 - name: mulesoft
   description: MuleSoft API development
+  default_branch: master

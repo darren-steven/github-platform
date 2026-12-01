@@ -3,6 +3,7 @@
 
 import glob
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -191,8 +192,54 @@ def main():
                     )
                     return 1
 
+    # Verify workflow SHA pinning when any managed org requires sha_pinning_required: true
+    sha_pin_orgs = []
+    valid_org_teams = set()
+    for org_yaml_path in sorted(glob.glob("config/orgs/*/org.yaml")):
+        org_doc = yaml.safe_load(Path(org_yaml_path).read_text(encoding="utf-8")) or {}
+        oslug = (org_doc.get("organization") or {}).get("slug", "")
+        if (org_doc.get("actions_dials") or {}).get("sha_pinning_required") is True:
+            sha_pin_orgs.append(oslug)
+        teams_file = Path(os.path.dirname(org_yaml_path)) / "teams.yaml"
+        if teams_file.is_file():
+            teams_doc = yaml.safe_load(teams_file.read_text(encoding="utf-8")) or {}
+            for t in teams_doc.get("teams") or []:
+                if isinstance(t, dict) and t.get("slug"):
+                    valid_org_teams.add(f"@{oslug}/{t['slug']}")
+
+    if sha_pin_orgs:
+        uses_re = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
+        sha_re = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
+        for wf_path in sorted(glob.glob(".github/workflows/*.yml") + glob.glob(".github/workflows/*.yaml")):
+            for lineno, line in enumerate(Path(wf_path).read_text(encoding="utf-8").splitlines(), start=1):
+                m = uses_re.match(line)
+                if m:
+                    ref = m.group(1).strip("'\"")
+                    if not ref.startswith("./") and not sha_re.match(ref):
+                        print(
+                            f"  FAIL: [WORKFLOW-SHA-PIN] {wf_path}:{lineno} uses unpinned action '{ref}' while sha_pinning_required is true in {sha_pin_orgs}.",
+                            file=sys.stderr,
+                        )
+                        return 1
+
+    # Verify .github/CODEOWNERS references valid governed @<org>/<team> slugs (not legacy @org/azdo-*)
+    codeowners_path = Path(".github/CODEOWNERS")
+    if codeowners_path.is_file() and valid_org_teams:
+        for lineno, raw_line in enumerate(codeowners_path.read_text(encoding="utf-8").splitlines(), start=1):
+            stripped = raw_line.split("#", 1)[0].strip()
+            if not stripped:
+                continue
+            parts = stripped.split()
+            for owner in parts[1:]:
+                if owner.startswith("@") and "/" in owner and owner.lower() not in {t.lower() for t in valid_org_teams}:
+                    print(
+                        f"  FAIL: [CODEOWNERS-TEAM] .github/CODEOWNERS:{lineno} references unknown team '{owner}' (expected one of {sorted(valid_org_teams)}).",
+                        file=sys.stderr,
+                    )
+                    return 1
+
     print(
-        f"  PASS: {len(skills)} unified Agent Skills, cross-platform path casing, and relative paths validated: {', '.join(skills)}"
+        f"  PASS: {len(skills)} unified Agent Skills, workflow SHA pins, CODEOWNERS, and relative paths validated: {', '.join(skills)}"
     )
     return 0
 

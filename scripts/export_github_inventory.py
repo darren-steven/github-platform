@@ -288,58 +288,76 @@ def export_organization_inventory(client, org_slug, progress_callback=None):
             key=lambda autolink: autolink["key_prefix"],
         )
 
-        repositories.append(
-            {
-                "name": rname,
-                "description": (r.get("description") or f"Repository {rname}").strip(),
-                "archived": archived,
-                "visibility": r.get("visibility") or ("private" if r.get("private", True) else "public"),
-                "default_branch": default_branch,
-                "topics": sorted(t.lower() for t in (r.get("topics") or []) if isinstance(t, str)),
-                "features": {
-                    "has_issues": bool(r.get("has_issues", True)),
-                    "has_wiki": bool(r.get("has_wiki", False)),
-                    "has_discussions": bool(r.get("has_discussions", False)),
-                    "has_projects": bool(r.get("has_projects", False)),
-                },
-                "merge_strategies": {
-                    "allow_squash_merge": bool(r.get("allow_squash_merge", True)),
-                    "allow_merge_commit": bool(r.get("allow_merge_commit", True)),
-                    "allow_rebase_merge": bool(r.get("allow_rebase_merge", False)),
-                    "allow_auto_merge": bool(r.get("allow_auto_merge", False)),
-                    "delete_branch_on_merge": bool(r.get("delete_branch_on_merge", True)),
-                },
-                "branch_protection": branch_protection,
-                "security": security,
-                "team_permissions": team_permissions,
-                "environments": environments,
-                "autolinks": autolinks,
-            }
-        )
+        repo_record = {
+            "name": rname,
+            "description": (r.get("description") or f"Repository {rname}").strip(),
+            "archived": archived,
+            "visibility": r.get("visibility") or ("private" if r.get("private", True) else "public"),
+            "default_branch": default_branch,
+            "topics": sorted(t.lower() for t in (r.get("topics") or []) if isinstance(t, str)),
+            "features": {
+                "has_issues": bool(r.get("has_issues", True)),
+                "has_wiki": bool(r.get("has_wiki", False)),
+                "has_discussions": bool(r.get("has_discussions", False)),
+                "has_projects": bool(r.get("has_projects", False)),
+            },
+            "merge_strategies": {
+                "allow_squash_merge": bool(r.get("allow_squash_merge", True)),
+                "allow_merge_commit": bool(r.get("allow_merge_commit", True)),
+                "allow_rebase_merge": bool(r.get("allow_rebase_merge", False)),
+                "allow_auto_merge": bool(r.get("allow_auto_merge", False)),
+                "delete_branch_on_merge": bool(r.get("delete_branch_on_merge", True)),
+            },
+            "branch_protection": branch_protection,
+            "security": security,
+            "team_permissions": team_permissions,
+            "environments": environments,
+            "autolinks": autolinks,
+        }
+        if isinstance(r.get("pushed_at"), str) and r.get("pushed_at"):
+            repo_record["pushed_at"] = r["pushed_at"]
+        repositories.append(repo_record)
+
+    outside_collabs = client.get_paginated(f"/orgs/{org_slug}/outside_collaborators")
+    org_retention = client.get_json(
+        f"/orgs/{org_slug}/actions/permissions/artifact-and-log-retention", allow_404=True
+    )
+
+    org_summary = {
+        "slug": canonical_org_slug,
+        "name": org_raw.get("name") or org_raw.get("login") or org_slug,
+        "description": (org_raw.get("description") or f"GitHub Organization {org_slug}").strip(),
+        "billing_email": org_raw.get("billing_email") or f"platform@{canonical_org_slug}.example.com",
+        "default_repository_permission": org_raw.get("default_repository_permission") or "none",
+        "members_can_create_public_repositories": bool(
+            org_raw.get("members_can_create_public_repositories", False)
+        ),
+        "members_can_create_private_repositories": bool(
+            org_raw.get("members_can_create_private_repositories", False)
+        ),
+        "members_can_create_internal_repositories": bool(
+            org_raw.get("members_can_create_internal_repositories", False)
+        ),
+        "members_can_fork_private_repositories": bool(
+            org_raw.get("members_can_fork_private_repositories", False)
+        ),
+        "web_commit_signoff_required": bool(org_raw.get("web_commit_signoff_required", False)),
+        "outside_collaborators_count": len(outside_collabs) if isinstance(outside_collabs, list) else 0,
+    }
+    if isinstance(org_retention, dict) and isinstance(org_retention.get("days"), int):
+        org_summary["artifact_retention_days"] = int(org_retention["days"])
+    for opt_bool in (
+        "members_can_invite_outside_collaborators",
+        "members_can_change_repo_visibility",
+        "members_can_delete_repositories",
+    ):
+        if opt_bool in org_raw and isinstance(org_raw.get(opt_bool), bool):
+            org_summary[opt_bool] = org_raw[opt_bool]
 
     return {
         "schema_version": "1.0",
         "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "organization": {
-            "slug": canonical_org_slug,
-            "name": org_raw.get("name") or org_raw.get("login") or org_slug,
-            "description": (org_raw.get("description") or f"GitHub Organization {org_slug}").strip(),
-            "billing_email": org_raw.get("billing_email") or f"platform@{canonical_org_slug}.example.com",
-            "default_repository_permission": org_raw.get("default_repository_permission") or "none",
-            "members_can_create_public_repositories": bool(
-                org_raw.get("members_can_create_public_repositories", False)
-            ),
-            "members_can_create_private_repositories": bool(
-                org_raw.get("members_can_create_private_repositories", False)
-            ),
-            "members_can_create_internal_repositories": bool(
-                org_raw.get("members_can_create_internal_repositories", False)
-            ),
-            "members_can_fork_private_repositories": bool(
-                org_raw.get("members_can_fork_private_repositories", False)
-            ),
-            "web_commit_signoff_required": bool(org_raw.get("web_commit_signoff_required", False)),
-        },
+        "organization": org_summary,
         "teams": teams,
         "repositories": repositories,
     }

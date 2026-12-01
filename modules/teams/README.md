@@ -18,6 +18,10 @@ Both maps are merged and exposed as unified outputs (`team_ids_by_slug` and `tea
 | `github_team.child` | `teams.yaml` → `teams[*]` (with `parent_team`) | Enforces `privacy = "closed"`. |
 | `github_team_membership.this` | `teams.yaml` → `maintainers`, `members` | Only created when explicit usernames are listed (IdP-synced teams leave these empty). |
 
+## Identity Provider Metadata (`idp_group_id`)
+
+`teams[*].idp_group_id` is **governance and audit metadata only**—OpenTofu intentionally does not mutate Entra ID / SAML group bindings (`github_team_sync_group_mapping` / `github_emu_group_mapping`). Instead, [`scripts/reconcile_rest_dials.py`](../../scripts/reconcile_rest_dials.py) (`--check`) audits declared `idp_group_id` values against live GitHub `/external-groups` endpoints.
+
 ## Inputs & Outputs
 
 - **Inputs**: `teams` (normalized map keyed by slug from `modules/config-resolver`).

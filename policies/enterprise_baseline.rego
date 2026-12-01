@@ -91,3 +91,40 @@ deny contains msg if {
 	not regex.match("^https://[^/@?#]+(/[^?#]*)?$", url)
 	msg := "[ENT-JIRA-001] enterprise_defaults.jira_autolink.browse_url must be a valid HTTPS URL without user information."
 }
+
+# Guardrail 6: Enterprise Actions token permissions must remain least-privilege
+deny contains msg if {
+	input.enterprise
+	input.enterprise_defaults.actions.default_workflow_permissions != "read"
+	msg := "[ENT-BASELINE-007] enterprise_defaults.actions.default_workflow_permissions must be 'read'."
+}
+
+deny contains msg if {
+	input.enterprise
+	input.enterprise_defaults.actions.can_approve_pull_request_reviews != false
+	msg := "[ENT-BASELINE-007] enterprise_defaults.actions.can_approve_pull_request_reviews must be false."
+}
+
+# Guardrail 7: Non-sandbox archetypes must protect release tags against tag hijacking
+deny contains msg if {
+	input.enterprise
+	some arch_name, arch in input.archetypes
+	arch_name != "sandbox"
+	arch.protect_release_tags != true
+	msg := sprintf(
+		"[ENT-BASELINE-008] Archetype '%s' must set protect_release_tags: true.",
+		[arch_name],
+	)
+}
+
+# Guardrail 8: Enterprise runner groups with restricted_to_workflows must list selected_workflows
+deny contains msg if {
+	input.enterprise
+	some rg in input.enterprise_defaults.actions.runner_groups
+	object.get(rg, "restricted_to_workflows", false) == true
+	count(object.get(rg, "selected_workflows", [])) == 0
+	msg := sprintf(
+		"[ENT-RUNNER-001] Enterprise runner group '%s' sets restricted_to_workflows: true and must specify selected_workflows.",
+		[rg.name],
+	)
+}

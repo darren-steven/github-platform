@@ -8,6 +8,8 @@ import rego.v1
 # =============================================================================
 
 # Guardrail 1: SAML SSO and public repository restriction must remain enforced
+# METADATA
+# entrypoint: true
 deny contains msg if {
 	input.enterprise
 	input.security_settings.enforce_saml_sso != true
@@ -57,10 +59,7 @@ deny contains msg if {
 	not ms.allow_squash_merge
 	not ms.allow_merge_commit
 	not ms.allow_rebase_merge
-	msg := sprintf(
-		"[ENT-BASELINE-006] Archetype '%s' must enable at least one merge strategy in merge_strategies.",
-		[arch_name],
-	)
+	msg := $"[ENT-BASELINE-006] Archetype '{arch_name}' must enable at least one merge strategy in merge_strategies."
 }
 
 # Guardrail 5: FinOps ceilings on enterprise Codespaces defaults
@@ -88,7 +87,7 @@ deny contains msg if {
 	input.enterprise
 	url := input.enterprise_defaults.jira_autolink.browse_url
 	is_string(url)
-	not regex.match("^https://[^/@?#]+(/[^?#]*)?$", url)
+	not regex.match(`^https://[^/@?#]+(/[^?#]*)?$`, url)
 	msg := "[ENT-JIRA-001] enterprise_defaults.jira_autolink.browse_url must be a valid HTTPS URL without user information."
 }
 
@@ -111,17 +110,14 @@ deny contains msg if {
 	some arch_name, arch in input.archetypes
 	arch_name != "sandbox"
 	arch.protect_release_tags != true
-	msg := sprintf(
-		"[ENT-BASELINE-008] Archetype '%s' must set protect_release_tags: true.",
-		[arch_name],
-	)
+	msg := $"[ENT-BASELINE-008] Archetype '{arch_name}' must set protect_release_tags: true."
 }
 
 # Guardrail 8: Enterprise runner groups with restricted_to_workflows must list selected_workflows
 deny contains msg if {
 	input.enterprise
 	some rg in input.enterprise_defaults.actions.runner_groups
-	object.get(rg, "restricted_to_workflows", false) == true
+	rg.restricted_to_workflows == true
 	count(object.get(rg, "selected_workflows", [])) == 0
 	msg := sprintf(
 		"[ENT-RUNNER-001] Enterprise runner group '%s' sets restricted_to_workflows: true and must specify selected_workflows.",

@@ -1,23 +1,21 @@
-# OpenTofu Baseline Engine Rules (`modules/`)
+# AI Guardrails: OpenTofu Modules (`modules/`)
 
-You are operating inside `modules/`, which contains the **Protected OpenTofu Baseline Engine** for the Azure DevOps Organization.
+This file scopes AI assistant behavior when reading, authoring, or refactoring HCL code inside `modules/`. It extends the root [`AGENTS.md`](../AGENTS.md).
 
-## Rules for Authoring & Modifying Modules
+## Non-Negotiable Rules for `modules/`
 
-1. **Enforce Tier 1 vs. Tier 2 Separation**:
-   - **Tier 1 (Immutable Baseline)**: Security invariants that must never be overridden by maintainers (e.g., `visibility = "private"`, `blocking = true` on default branch policies, `submitter_can_vote = false`, `last_pusher_cannot_approve = true`) **must be hardcoded** in the resource block—do not expose them as module variables.
-   - **Tier 2 (Bounded Dials)**: Any setting exposed as a variable in `variables.tf` **must** include at least one `validation {}` block enforcing its allowed range or enum values, with a clear, actionable `error_message`.
-2. **OpenTofu & Provider Standards**:
-   - Target **OpenTofu >= 1.8** (`microsoft/azuredevops >= 1.3.0` and `Mastercard/restapi >= 1.19.0`).
-   - Always use `for_each` keyed by stable string identifiers (such as project key, repo name, or group name)—**never use `count` for collections** where items can be added or removed, as index shifts cause destructive resource recreation in Azure DevOps.
-3. **AzDO Provider vs. REST API Bridge**:
-   - Prefer native `azuredevops_*` resources whenever supported.
-   - Use `modules/org-settings-api-bridge` only for organization-level policies or settings not supported by `microsoft/azuredevops` (see `.agents/skills/author-azdo-module/references/azdo-api-gaps.md`).
-4. **Keep Dials Synchronized Across Layers**:
-   - Whenever you add or modify an exposed variable in `modules/`, you must also update:
-     - `environments/prod-org/main.tf` (wiring from `yamldecode()`)
-     - `schemas/*.schema.json` (IDE schema validation)
-     - `policies/*.rego` (OPA policy check)
-     - `docs/dials-catalog.md` (human reference)
-5. **Validate Before Completing**:
-   - Run `./scripts/validate.sh` after any change in `modules/`.
+1. **Never Weaken Tier 1 Baselines in HCL**:
+   - `github_repository.visibility` must NEVER allow `"public"`.
+   - `github_repository.archive_on_destroy` must remain `true` so removing a repository from YAML archives rather than permanently deleting it.
+   - `github_team_repository.permission` must NEVER allow `"admin"`.
+   - `github_organization_settings.members_can_create_public_repositories` must remain `false`.
+   - `github_actions_organization_permissions.default_workflow_permissions` must remain `"read"`, and `can_approve_pull_request_reviews` must remain `false`.
+   - `github_repository_ruleset` pull request rules must enforce `dismiss_stale_reviews_on_push = true`, `require_last_push_approval = true`, and `required_approving_review_count >= 2` (`>= 3` for `regulated-workload`).
+2. **Zero Secrets in HCL**:
+   - Never hardcode tokens, PATs, passwords, or private keys in `.tf` files.
+   - `github_actions_variable` is strictly for non-sensitive configuration variables.
+3. **Documentation & Inline Clarity**:
+   - Every module directory must contain an up-to-date `README.md` with purpose, inputs, outputs, and dial mappings.
+   - Every resource block must have a brief header comment linking back to the corresponding YAML dial or Tier 1 baseline.
+4. **Mandatory Verification**:
+   - Run `./scripts/validate.sh` after any HCL change. Never commit unformatted HCL (`tofu fmt -check`).

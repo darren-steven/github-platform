@@ -1,55 +1,100 @@
-variable "organization_name" {
-  description = "Azure DevOps organization slug."
-  type        = string
-}
+# =============================================================================
+# Module: org-baseline — Input Variables
+# =============================================================================
 
-variable "security_dials" {
-  description = "Tier 2 organization security dials from config/org.yaml."
+variable "enterprise" {
+  description = "Resolved enterprise configuration from modules/config-resolver."
   type = object({
-    allow_team_admins_invite   = bool
-    ssh_authentication_enabled = bool
-    disallow_third_party_oauth = bool
+    slug = string
+    security_settings = object({
+      enforce_saml_sso                       = bool
+      default_repository_permission          = string
+      members_can_create_public_repositories = bool
+    })
   })
-}
-
-variable "organization_groups" {
-  description = "Organization-level security groups from config/groups.yaml."
-  type = list(object({
-    name                  = string
-    description           = string
-    role_tier             = string
-    entra_group_origin_id = optional(string)
-    members               = optional(list(string), [])
-  }))
 
   validation {
-    condition = alltrue([
-      for g in var.organization_groups :
-      contains(["platform-admin", "maintainer", "auditor", "service-principal-automation"], g.role_tier)
-    ])
-    error_message = "Every organization group role_tier must be one of: platform-admin, maintainer, auditor, service-principal-automation."
+    condition     = var.enterprise.security_settings.members_can_create_public_repositories == false
+    error_message = "Tier 1 Baseline Violation: members_can_create_public_repositories must be false."
+  }
+
+  validation {
+    condition     = contains(["none", "read"], var.enterprise.security_settings.default_repository_permission)
+    error_message = "Tier 1 Baseline Violation: default_repository_permission must be 'none' or 'read'."
   }
 }
 
-variable "member_emails" {
-  description = "Deduplicated set of user principal names (emails) across all organization groups and project teams to entitle in the organization."
-  type        = set(string)
-  default     = []
+variable "org" {
+  description = "Resolved organization configuration from modules/config-resolver."
+  type = object({
+    organization = object({
+      slug              = string
+      name              = string
+      description       = string
+      billing_email     = string
+      default_archetype = string
+    })
+    security_dials = object({
+      members_can_create_private_repositories                      = bool
+      members_can_create_internal_repositories                     = bool
+      members_can_fork_private_repositories                        = bool
+      web_commit_signoff_required                                  = bool
+      dependabot_alerts_enabled_for_new_repositories               = bool
+      secret_scanning_enabled_for_new_repositories                 = bool
+      secret_scanning_push_protection_enabled_for_new_repositories = bool
+    })
+    actions_dials = object({
+      allowed_actions                  = string
+      enabled_repositories             = string
+      enabled_repository_names         = list(string)
+      allow_github_owned_actions       = bool
+      allow_verified_creator_actions   = bool
+      default_workflow_permissions     = string
+      can_approve_pull_request_reviews = bool
+      sha_pinning_required             = bool
+      default_job_timeout_minutes      = number
+    })
+    runner_groups = list(object({
+      name                      = string
+      visibility                = string
+      allow_public_repositories = bool
+    }))
+  })
+
+  validation {
+    condition = contains(["all", "none", "selected"], var.org.actions_dials.enabled_repositories) && (
+      (var.org.actions_dials.enabled_repositories == "selected" && length(var.org.actions_dials.enabled_repository_names) > 0) ||
+      (var.org.actions_dials.enabled_repositories != "selected" && length(var.org.actions_dials.enabled_repository_names) == 0)
+    )
+    error_message = "actions_dials.enabled_repository_names must contain at least one name when enabled_repositories is 'selected' and must be empty otherwise."
+  }
+
+  validation {
+    condition     = length(var.org.actions_dials.enabled_repository_names) == length(toset(var.org.actions_dials.enabled_repository_names))
+    error_message = "actions_dials.enabled_repository_names must not contain duplicate repository names."
+  }
+
+  validation {
+    condition = alltrue([
+      for name in var.org.actions_dials.enabled_repository_names :
+      can(regex("^(\\.github(-private)?|[a-zA-Z0-9][a-zA-Z0-9-_.]{1,99})$", name))
+    ])
+    error_message = "actions_dials.enabled_repository_names must contain valid GitHub repository names."
+  }
+
+  validation {
+    condition     = var.org.actions_dials.default_workflow_permissions == "read"
+    error_message = "Tier 1 Baseline Violation: default_workflow_permissions must be 'read'."
+  }
+
+  validation {
+    condition     = var.org.actions_dials.can_approve_pull_request_reviews == false
+    error_message = "Tier 1 Baseline Violation: can_approve_pull_request_reviews must be false."
+  }
 }
 
-variable "agent_pools" {
-  description = "Organization-level agent pools from config/org.yaml."
-  type = list(object({
-    name           = string
-    pool_type      = optional(string, "automation")
-    auto_provision = bool
-    auto_update    = bool
-  }))
-  default = []
-}
-
-variable "enable_rest_bridge" {
-  description = "Whether to invoke the REST API bridge for organization host settings."
-  type        = bool
-  default     = true
+variable "repository_ids_by_name" {
+  description = "Map of stack-managed repository names to GitHub numeric repository IDs."
+  type        = map(number)
+  default     = {}
 }

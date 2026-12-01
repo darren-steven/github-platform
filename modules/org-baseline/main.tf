@@ -91,6 +91,5 @@ resource "github_actions_organization_workflow_permissions" "this" {
 resource "github_actions_organization_oidc_subject_claim_customization_template" "this" {
   count = var.org.actions_dials.enforce_oidc_subject_claim_template ? 1 : 0
 
-  use_default        = false
   include_claim_keys = ["repo", "context", "job_workflow_ref"]
 }

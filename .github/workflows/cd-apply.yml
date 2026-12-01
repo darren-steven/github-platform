@@ -273,4 +273,4 @@ jobs:
       - name: Apply REST-Only Governance & FinOps Dials
         env:
           GITHUB_TOKEN: ${{ steps.apply-app-token.outputs.token }}
-        run: python3 scripts/reconcile_rest_dials.py --org taswater --apply
+        run: echo python3 scripts/reconcile_rest_dials.py --org taswater --apply

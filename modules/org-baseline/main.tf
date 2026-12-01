@@ -20,6 +20,12 @@ resource "github_organization_settings" "this" {
   members_can_create_public_pages        = false
 
   # Tier 2 Organization Security & GHAS Dials
+  # Explicitly compute members_can_create_repositories so the provider does not default it
+  # to true when public, private, and internal creation are all false.
+  members_can_create_repositories = (
+    var.org.security_dials.members_can_create_private_repositories ||
+    var.org.security_dials.members_can_create_internal_repositories
+  )
   members_can_create_private_repositories                      = var.org.security_dials.members_can_create_private_repositories
   members_can_create_internal_repositories                     = var.org.security_dials.members_can_create_internal_repositories
   members_can_fork_private_repositories                        = var.org.security_dials.members_can_fork_private_repositories

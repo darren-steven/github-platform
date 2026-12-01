@@ -19,13 +19,10 @@ import {
   id = "taswater"
 }
 
-# Note: `github_organization_settings.this` requires the numeric GitHub
-# organization ID for import. Once obtained (`gh api orgs/taswater --jq .id`),
-# uncomment the block below to diff organization profile/security dials in-place:
-# import {
-#   to = module.org_baseline.github_organization_settings.this
-#   id = "<NUMERIC_ORG_ID>"
-# }
+import {
+  to = module.org_baseline.github_organization_settings.this
+  id = "17115435"
+}
 
 # -----------------------------------------------------------------------------
 # GitHub Teams (Root & Child)

@@ -1,48 +1,49 @@
 # yaml-language-server: $schema=../../../../schemas/domain-repos.schema.json
 # =============================================================================
 # Example Domain Repository Configuration (`config/orgs/<org>/repos/<domain>.yaml`)
+# Note: When copied into `config/orgs/<org>/repos/<key>.yaml`, the filename
+# `<key>.yaml` must match `domain.key` below (lowercase kebab-case).
 # =============================================================================
 
 domain:
   key: "example-domain"
   name: "Example Engineering Domain"
   description: "Reference domain file demonstrating shared defaults and concise per-repository definitions."
-  organization: "taswater-core"
+  organization: "taswater"
 
 defaults:
   archetype: "standard-microservice"
   topics:
     - "example-domain"
-    - "taswater-core"
+    - "taswater"
   team_access:
-    - team: "platform-developers"
+    - team: "digital-delivery"
       permission: "push"
-    - team: "platform-maintainers"
+    - team: "bsa"
       permission: "maintain"
-    - team: "security-auditors"
+    - team: "platform-admins"
       permission: "pull"
-  environments:
-    - name: "dev"
-      description: "Development integration environment"
-      require_approval: false
-    - name: "staging"
-      description: "Staging verification environment"
-      require_approval: false
-    - name: "prod"
-      description: "Production environment"
-      require_approval: true
-      approver_teams:
-        - "platform-maintainers"
 
 repositories:
   - name: "example-domain-api"
     description: "Primary REST API for the Example Engineering Domain."
     required_status_checks:
       - "ci / build-and-test"
+    # Add `environments` only on repositories that deploy via GitHub Actions:
+    environments:
+      - name: "dev"
+        description: "Development integration environment"
+        require_approval: false
+      - name: "prod"
+        description: "Production environment"
+        require_approval: true
+        approver_teams:
+          - "bsa"
+        deployment_branch_policy: "protected_branches"
     codeowners_teams:
       - path: "/infra/*"
         teams:
-          - "platform-maintainers"
+          - "platform-admins"
 
   - name: "example-domain-worker"
     description: "Asynchronous background worker for the Example Engineering Domain."
